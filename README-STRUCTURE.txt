@@ -1,6 +1,6 @@
-GFOCUS project
+TFOCUS project
 
-main/index.html = main GFOCUS application
+main/index.html = main TFOCUS application
 reviews/index.html = community reviews page source
 main/public/reviews/index.html = deploy copy served at /reviews/
 

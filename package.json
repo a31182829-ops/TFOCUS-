@@ -1,8 +1,8 @@
 {
-  "name": "vex-focus",
+  "name": "tfocus",
   "private": true,
   "version": "1.0.0",
-  "description": "VEX.STUDY – a study app with an in-browser Llama 3.2 helper",
+  "description": "TFOCUS – a study app with an in-browser Llama 3.2 helper",
   "license": "UNLICENSED",
   "author": "Aadi",
   "type": "module",

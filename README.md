@@ -38,7 +38,7 @@ reserved. See [LICENSE](LICENSE) for the full terms.
 
 ## Support
 
-Bugs, ideas and security reports: 01tfocus@gmail.com. Please report security
+Bugs, ideas and security reports: 001tfocus@gmail.com. Please report security
 problems privately by email rather than in a public issue.
 
 
