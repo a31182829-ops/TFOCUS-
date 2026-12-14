@@ -9733,19 +9733,24 @@ body.light .recall-btn.good:not(.vex-drawer *) { color: color-mix(in srgb, var(-
   async function getDirectMedia(raw) {
     var u = safePublicHttpsUrl(raw);
     status.textContent = 'Connecting to the media URL…';
-    var response;
-    try { response = await fetch(u.toString(), { method: 'GET', mode: 'cors', credentials: 'omit' }); }
-    catch (e) { throw new Error('This host blocks browser access (CORS), or the link is a webpage rather than a direct media file. Use a direct .mp4/.mp3 URL with CORS enabled, or upload the file.'); }
-    if (!response.ok) throw new Error('The media host returned HTTP ' + response.status + '. Check that the link is public and still available.');
-    var type = (response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
-    if (!isDirectMedia(u.pathname, type)) throw new Error('That link does not appear to be a direct audio/video file. YouTube links use captions; other video pages are not supported as direct media URLs.');
-    var blob = await response.blob();
+    var response, blob, cached = window.VEXMediaBlobCache && window.VEXMediaBlobCache.get(u.toString());
+    var type = '';
+    if (cached) { blob = cached.blob; type = cached.type || ''; status.textContent = 'Using the media already loaded in this session…'; }
+    else {
+      try { response = await fetch(u.toString(), { method: 'GET', mode: 'cors', credentials: 'omit' }); }
+      catch (e) { throw new Error('This host blocks browser access (CORS), or the link is a webpage rather than a direct media file. Use a direct .mp4/.mp3 URL with CORS enabled, or upload the file.'); }
+      if (!response.ok) throw new Error('The media host returned HTTP ' + response.status + '. Check that the link is public and still available.');
+      type = (response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+      if (!isDirectMedia(u.pathname, type)) throw new Error('That link does not appear to be a direct audio/video file. YouTube links use captions; other video pages are not supported as direct media URLs.');
+      blob = await response.blob();
+      if (window.VEXMediaBlobCache) window.VEXMediaBlobCache.set(u.toString(), {blob:blob,type:type});
+    }
     if (!blob.size) throw new Error('The media URL returned an empty file.');
     if (blob.size > 250 * 1024 * 1024) throw new Error('Media is over 250 MB. Please use a smaller file.');
     var video = type.indexOf('video/') === 0 || /\.(mp4|m4v|mov|webm)(?:$|[?#])/i.test(u.pathname);
     status.textContent = 'Media loaded. Starting local Whisper transcription…';
     if (!window.VEXTranscribeFromBlob) throw new Error('The local Whisper engine is not ready. Refresh the page and try again.');
-    await window.VEXTranscribeFromBlob(blob, u.pathname.split('/').pop() || 'linked media', video);
+    await window.VEXTranscribeFromBlob(blob, u.pathname.split('/').pop() || 'linked media', video, 'url|' + u.toString());
   }
 
   getBtn.addEventListener('click', async function () {
@@ -9790,6 +9795,44 @@ body.light .recall-btn.good:not(.vex-drawer *) { color: color-mix(in srgb, var(-
 #youtubeCaptionTool .vex-file-name{margin-top:9px;overflow-wrap:anywhere}
 #youtubeCaptionTool button:disabled{opacity:.48;cursor:not-allowed}
 @media(prefers-reduced-motion:reduce){#youtubeCaptionTool *{transition:none!important}}
+/* The transcription card has its own dark palette; explicitly remap every layer in light mode. */
+body.light #youtubeCaptionTool{
+  background:linear-gradient(145deg,#ffffff,#f7f5f2)!important;
+  border-color:rgba(154,119,96,.22)!important;
+  box-shadow:0 12px 32px rgba(72,55,42,.08)!important;
+  color:var(--text,#30251e)!important;
+}
+body.light #youtubeCaptionTool>label{color:#776457!important}
+body.light #youtubeCaptionTool .upload-copy strong,
+body.light #youtubeCaptionTool .vex-transcribe-copy strong{color:#30251e!important}
+body.light #youtubeCaptionTool .upload-copy p,
+body.light #youtubeCaptionTool .vex-transcribe-copy span,
+body.light #youtubeCaptionTool .vex-file-name,
+body.light #youtubeCaptionTool #youtubeCaptionStatus,
+body.light #youtubeCaptionTool #vexTranscribeStatus{color:#756b65!important}
+body.light #youtubeCaptionTool #youtubeCaptionUrl,
+body.light #youtubeCaptionTool #youtubeCaptionText{
+  color:#302923!important;background:#fff!important;
+  border-color:rgba(154,119,96,.25)!important;color-scheme:light!important;
+}
+body.light #youtubeCaptionTool #youtubeCaptionUrl::placeholder,
+body.light #youtubeCaptionTool #youtubeCaptionText::placeholder{color:#9b918a!important}
+body.light #youtubeCaptionTool #youtubeCaptionUrl:focus,
+body.light #youtubeCaptionTool #youtubeCaptionText:focus{
+  background:#fff!important;border-color:var(--acc,#c77d4b)!important;
+  box-shadow:0 0 0 3px rgba(199,125,75,.13)!important;
+}
+body.light #youtubeCaptionTool .vex-transcribe-divider{color:#88796f!important}
+body.light #youtubeCaptionTool .vex-transcribe-divider:before,
+body.light #youtubeCaptionTool .vex-transcribe-divider:after{background:rgba(154,119,96,.22)!important}
+body.light #youtubeCaptionTool .vex-transcribe-panel{
+  background:linear-gradient(135deg,#fff,#f3eee9)!important;
+  border-color:rgba(154,119,96,.2)!important;
+}
+body.light #youtubeCaptionTool .vex-transcribe-actions .btn-outline{
+  color:#51443b!important;background:#fff!important;border-color:rgba(154,119,96,.28)!important;
+}
+body.light #youtubeCaptionTool .vex-transcribe-actions .btn-primary{color:#fff!important}
 </style>
 
 <script id="vex-local-media-transcription">
@@ -9800,29 +9843,36 @@ body.light .recall-btn.good:not(.vex-drawer *) { color: color-mix(in srgb, var(-
   var runBtn=$('vexTranscribeFile'), status=$('vexTranscribeStatus');
   var output=$('youtubeCaptionText'), importBtn=$('importYoutubeCaptions');
   if(!fileInput||!runBtn||!status||!output) return;
+
   var selected=null, asr=null, loading=null, busy=false;
+  // Session-only caches: retrying the same media does not play/extract it again.
+  var preparedAudio=new Map(), preparedMedia=new Map(), completedTranscripts=new Map(), directMediaBlobs=new Map();
+  var MAX_AUDIO_CACHE_BYTES=60*1024*1024;
+  function fileKey(file){return ['file',file.name,file.size,file.type,file.lastModified].join('|');}
+  function setStatus(msg){status.textContent=msg;}
   fileInput.addEventListener('change',function(){
     selected=fileInput.files&&fileInput.files[0]||null;
     fileName.textContent=selected?selected.name+' · '+(selected.size/1048576).toFixed(1)+' MB':'No file selected';
     runBtn.disabled=!selected||busy;
+    if(selected&&completedTranscripts.has(fileKey(selected))){
+      output.value=completedTranscripts.get(fileKey(selected));output.disabled=false;
+      if(importBtn)importBtn.disabled=false;
+      setStatus('This file already has a transcript in this session. Tap Transcribe to restore it instantly.');
+    }
   });
-  function setStatus(msg){status.textContent=msg;}
   async function loadModel(){
-    if(asr) return asr;
-    if(loading) return loading;
+    if(asr)return asr;if(loading)return loading;
     loading=(async function(){
       setStatus('Loading speech recognition engine…');
       var mod=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2');
       var device='wasm';
       try{if(navigator.gpu){var adapter=await navigator.gpu.requestAdapter();if(adapter)device='webgpu';}}catch(e){}
-      setStatus('Downloading Whisper Tiny model for this device. Keep this page open…');
+      setStatus('Loading Whisper Tiny ('+(device==='webgpu'?'WebGPU':'WASM')+')…');
       asr=await mod.pipeline('automatic-speech-recognition','onnx-community/whisper-tiny',{
-        device:device,
-        dtype:device==='webgpu'?'fp16':'q8',
+        device:device,dtype:device==='webgpu'?'fp16':'q8',
         progress_callback:function(x){
-          if(x&&x.status==='progress'&&x.file&&typeof x.progress==='number')
-            setStatus('Downloading model: '+Math.round(x.progress)+'% · '+x.file);
-          else if(x&&x.status==='done') setStatus('Preparing speech recognition…');
+          if(x&&x.status==='progress'&&x.file&&typeof x.progress==='number')setStatus('Downloading model: '+Math.round(x.progress)+'% · '+x.file);
+          else if(x&&x.status==='done')setStatus('Preparing speech recognition…');
         }
       });
       return asr;
@@ -9831,81 +9881,85 @@ body.light .recall-btn.good:not(.vex-drawer *) { color: color-mix(in srgb, var(-
   }
   function videoToAudio(file){
     return new Promise(function(resolve,reject){
-      var url=URL.createObjectURL(file), video=document.createElement('video');
+      var url=URL.createObjectURL(file),video=document.createElement('video');
       video.preload='auto';video.playsInline=true;video.muted=false;video.src=url;
-      var stream=null, recorder=null, chunks=[], settled=false;
+      var stream=null,recorder=null,chunks=[],settled=false;
       function cleanup(){try{if(stream)stream.getTracks().forEach(function(t){t.stop();});}catch(e){}video.removeAttribute('src');video.load();URL.revokeObjectURL(url);}
       function fail(err){if(settled)return;settled=true;cleanup();reject(err instanceof Error?err:new Error('Could not extract video audio. Try uploading MP3 or WAV.'));}
       video.onloadedmetadata=function(){
         var capture=video.captureStream||video.mozCaptureStream;
-        if(!capture){fail(new Error('This browser cannot extract audio from video files. Please upload the audio as MP3 or WAV.'));return;}
+        if(!capture){fail(new Error('This browser cannot extract audio from video. Upload MP3 or WAV instead.'));return;}
         try{
-          stream=capture.call(video);
-          var tracks=stream.getAudioTracks();
+          stream=capture.call(video);var tracks=stream.getAudioTracks();
           if(!tracks.length){fail(new Error('No audio track was found in this video.'));return;}
-          if(!window.MediaRecorder){fail(new Error('This browser cannot record the video audio track. Upload MP3 or WAV instead.'));return;}
-          var audioStream=new MediaStream(tracks);
-          var mime=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':'audio/webm';
-          recorder=new MediaRecorder(audioStream,{mimeType:mime});
+          if(!window.MediaRecorder){fail(new Error('This browser cannot capture the video audio track. Upload MP3 or WAV instead.'));return;}
+          recorder=new MediaRecorder(new MediaStream(tracks),{mimeType:MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':'audio/webm'});
           recorder.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
           recorder.onerror=function(){fail(new Error('Could not read the video audio. Try uploading MP3 or WAV.'));};
           recorder.onstop=function(){if(settled)return;settled=true;var blob=new Blob(chunks,{type:'audio/webm'});cleanup();resolve(blob);};
-          recorder.start(500);
-          video.play().catch(function(){fail(new Error('Video playback was blocked. Upload the audio as MP3 or WAV.'));});
+          recorder.start(500);video.play().catch(function(){fail(new Error('Video playback was blocked. Upload MP3 or WAV instead.'));});
           video.onended=function(){if(recorder&&recorder.state!=='inactive')recorder.stop();};
           video.ontimeupdate=function(){if(video.duration&&video.currentTime>=video.duration-.15&&recorder&&recorder.state!=='inactive')recorder.stop();};
         }catch(e){fail(e);}
       };
-      video.onerror=function(){fail(new Error('This video format could not be opened. Try MP4 or upload audio separately.'));};
-      video.load();
+      video.onerror=function(){fail(new Error('This video format could not be opened. Try MP4 or upload audio separately.'));};video.load();
     });
   }
   async function decodeAudio(blob){
     var Ctx=window.AudioContext||window.webkitAudioContext;
-    if(!Ctx) throw new Error('Audio processing is not supported by this browser.');
+    if(!Ctx)throw new Error('Audio processing is not supported by this browser.');
     var ctx=new Ctx();
     try{
-      var buf=await blob.arrayBuffer();
-      var decoded=await ctx.decodeAudioData(buf);
-      var channels=Math.min(decoded.numberOfChannels,2), length=decoded.length;
-      var mixed=new Float32Array(length);
-      for(var c=0;c<channels;c++){
-        var ch=decoded.getChannelData(c);
-        for(var i=0;i<length;i++) mixed[i]+=ch[i]/channels;
-      }
-      var targetRate=16000, ratio=decoded.sampleRate/targetRate;
-      var outLength=Math.floor(mixed.length/ratio), mono=new Float32Array(outLength);
-      for(var j=0;j<outLength;j++) mono[j]=mixed[Math.floor(j*ratio)];
-      return {audio:mono,sampling_rate:targetRate};
+      var decoded=await ctx.decodeAudioData(await blob.arrayBuffer());
+      var channels=Math.min(decoded.numberOfChannels,2),length=decoded.length,mixed=new Float32Array(length);
+      for(var c=0;c<channels;c++){var ch=decoded.getChannelData(c);for(var i=0;i<length;i++)mixed[i]+=ch[i]/channels;}
+      var ratio=decoded.sampleRate/16000,outLength=Math.floor(length/ratio),mono=new Float32Array(outLength);
+      for(var j=0;j<outLength;j++)mono[j]=mixed[Math.floor(j*ratio)];
+      return {audio:mono,sampling_rate:16000};
     }finally{try{await ctx.close();}catch(e){}}
   }
-  async function transcribeBlob(blob, filename, isVideo){
-    if(!blob||!blob.size) throw new Error('The media URL returned an empty file.');
-    if(blob.size>250*1024*1024) throw new Error('Media is over 250 MB. Please use a smaller file.');
+  async function transcribeBlob(blob,filename,isVideo,cacheKey){
+    if(!blob||!blob.size)throw new Error('The media returned an empty file.');
+    if(blob.size>250*1024*1024)throw new Error('Media is over 250 MB. Please use a smaller file.');
+    var key=cacheKey||('blob|'+filename+'|'+blob.size);
+    if(completedTranscripts.has(key)){
+      var saved=completedTranscripts.get(key);output.value=saved;output.disabled=false;if(importBtn)importBtn.disabled=false;
+      setStatus('Cached transcript restored instantly — no playback or transcription repeated.');return saved;
+    }
     busy=true;runBtn.disabled=true;fileInput.disabled=true;if(importBtn)importBtn.disabled=true;
     try{
-      var transcriber=await loadModel(), media=blob;
-      if(isVideo){setStatus('Extracting the audio track from '+filename+'…');media=await videoToAudio(blob);}
-      setStatus('Preparing audio for transcription…');
-      var audio=await decodeAudio(media);
-      if(!audio.audio.length)throw new Error('No audio could be decoded from this media.');
+      var transcriber=await loadModel(),audio=preparedAudio.get(key);
+      if(audio){setStatus('Reusing prepared audio — skipping video playback and audio decoding…');}
+      else{
+        var media=preparedMedia.get(key);
+        if(media){setStatus('Reusing the audio track extracted earlier — video will not replay…');}
+        else{
+          media=blob;
+          if(isVideo){setStatus('Extracting the audio track once from '+filename+'…');media=await videoToAudio(blob);}
+          // Keep the extracted audio blob so even long videos never need replaying on retry.
+          preparedMedia.set(key,media);
+        }
+        setStatus('Preparing audio for Whisper…');audio=await decodeAudio(media);
+        if(!audio.audio.length)throw new Error('No audio could be decoded from this media.');
+        // Keep only reasonably sized decoded arrays to avoid exhausting phone memory.
+        if(audio.audio.byteLength<=MAX_AUDIO_CACHE_BYTES)preparedAudio.set(key,audio);
+      }
       var seconds=audio.audio.length/audio.sampling_rate;
       if(seconds>7200)throw new Error('This media is longer than 2 hours. Please split it into shorter parts.');
-      setStatus('Transcribing '+Math.max(1,Math.round(seconds/60))+' minute(s). Keep this tab open…');
+      setStatus('Whisper Tiny is transcribing '+Math.max(1,Math.round(seconds/60))+' minute(s)…');
       var result=await transcriber(audio.audio,{sampling_rate:audio.sampling_rate,chunk_length_s:30,stride_length_s:5,return_timestamps:false});
-      var transcript=(result&&result.text||'').trim();
-      if(!transcript)throw new Error('No speech was detected in this media.');
-      output.value=transcript;output.disabled=false;if(importBtn)importBtn.disabled=false;
-      setStatus('Transcription complete for '+filename+'. Review the text above, then tap Import into notes.');
-      return transcript;
+      var transcript=(result&&result.text||'').trim();if(!transcript)throw new Error('No speech was detected in this media.');
+      completedTranscripts.set(key,transcript);output.value=transcript;output.disabled=false;if(importBtn)importBtn.disabled=false;
+      setStatus('Done. Transcript cached for this page session — retrying this same file will not replay or re-transcribe it.');return transcript;
     }finally{busy=false;fileInput.disabled=false;runBtn.disabled=!selected;}
   }
-  window.VEXTranscribeFromBlob=function(blob, filename, isVideo){return transcribeBlob(blob,filename||'linked media',!!isVideo);};
+  window.VEXMediaBlobCache=directMediaBlobs;
+  window.VEXTranscribeFromBlob=function(blob,filename,isVideo,cacheKey){return transcribeBlob(blob,filename||'linked media',!!isVideo,cacheKey||('url|'+filename+'|'+blob.size));};
   runBtn.addEventListener('click',async function(){
     if(!selected||busy)return;
     var isVideo=selected.type.indexOf('video/')===0||/\.(mp4|mov|m4v|webm|mkv|avi)$/i.test(selected.name);
-    try{await transcribeBlob(selected,selected.name,isVideo);}
-    catch(err){console.error('[VEX speech-to-text]',err);setStatus((err&&err.message?err.message:'Transcription failed.')+' Your file is processed in this browser; TFOCUS does not upload it.');}
+    try{await transcribeBlob(selected,selected.name,isVideo,fileKey(selected));}
+    catch(err){console.error('[TFOCUS speech-to-text]',err);setStatus((err&&err.message?err.message:'Transcription failed.')+' Prepared audio is retained when it was successfully cached; your media is processed locally.');}
   });
 })();
 </script>
