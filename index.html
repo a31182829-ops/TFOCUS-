@@ -24,6 +24,12 @@
     <meta name="twitter:description" content="TFOCUS is an AI-powered study platform featuring smart planning, AI tutoring, quizzes, flashcards and personalized learning tools for students." />
     <!-- type-lock v4 full-audit 2026-11-10 -->
     <meta name="theme-color" content="#1e1610" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="TFOCUS" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/tfocus-icon-192.png" />
+    <link rel="icon" type="image/svg+xml" href="/tfocus-icon.svg" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%238f83ff'/%3E%3Cstop offset='1' stop-color='%2370e6d6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='19' fill='%23101322'/%3E%3Cpath d='M14 15h36v10H37v26H27V25H14z' fill='url(%23g)'/%3E%3C/svg%3E" />
     <!-- Fonts loaded outside theme stylesheets so they never drop when a theme media query is disabled -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -10141,6 +10147,75 @@ html body #study-tools .exam-grid{max-width:860px}
     if(b)b.addEventListener('click',function(){setTimeout(open,260);});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+</script>
+
+
+<style id="tfocus-pwa-install-styles">
+  #tfocusInstallPrompt{position:fixed;z-index:8500;right:18px;bottom:92px;width:min(360px,calc(100vw - 28px));padding:16px;border:1px solid rgba(234,146,83,.32);border-radius:18px;background:rgba(30,22,16,.97);color:#fbf5ef;box-shadow:0 18px 55px rgba(0,0,0,.38);font-family:'DM Sans',sans-serif;display:none;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+  #tfocusInstallPrompt.is-visible{display:block;animation:tfocusInstallIn .22s ease-out}
+  @keyframes tfocusInstallIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  #tfocusInstallPrompt .tfocus-install-head{display:flex;align-items:center;gap:11px;margin-bottom:8px}
+  #tfocusInstallPrompt .tfocus-install-icon{width:40px;height:40px;border-radius:12px;flex:0 0 40px}
+  #tfocusInstallPrompt strong{font:700 16px 'Space Grotesk',sans-serif}
+  #tfocusInstallPrompt p{margin:0 0 13px;color:#c9b9aa;font-size:13px;line-height:1.45}
+  #tfocusInstallPrompt .tfocus-install-actions{display:flex;align-items:center;gap:9px}
+  #tfocusInstallPrompt button{min-height:39px;border-radius:11px;padding:0 14px;font:700 13px 'DM Sans',sans-serif;cursor:pointer}
+  #tfocusInstallNow{border:0;background:#ea9253;color:#1e1610;flex:1}
+  #tfocusInstallDismiss{border:1px solid rgba(255,255,255,.13);background:transparent;color:#e9ddd3}
+  #tfocusInstallHelp{display:none;margin-top:10px;color:#d8c7b8;font-size:12px;line-height:1.5}
+  @media(max-width:520px){#tfocusInstallPrompt{right:14px;bottom:86px}}
+  @media(prefers-reduced-motion:reduce){#tfocusInstallPrompt{animation:none}}
+</style>
+<div id="tfocusInstallPrompt" role="region" aria-label="Install TFOCUS">
+  <div class="tfocus-install-head">
+    <img class="tfocus-install-icon" src="/tfocus-icon-192.png" alt="" width="40" height="40" />
+    <strong>Install TFOCUS</strong>
+  </div>
+  <p>Keep your study space one tap away with the TFOCUS app experience.</p>
+  <div class="tfocus-install-actions">
+    <button type="button" id="tfocusInstallNow">Install app</button>
+    <button type="button" id="tfocusInstallDismiss" aria-label="Dismiss install prompt">Not now</button>
+  </div>
+  <div id="tfocusInstallHelp" aria-live="polite"></div>
+</div>
+<script id="tfocus-pwa-install">
+(function(){
+  'use strict';
+  var promptEvent=null;
+  var panel=document.getElementById('tfocusInstallPrompt');
+  var installButton=document.getElementById('tfocusInstallNow');
+  var dismissButton=document.getElementById('tfocusInstallDismiss');
+  var help=document.getElementById('tfocusInstallHelp');
+  if(!panel||!installButton||!dismissButton)return;
+  var isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+  var dismissed=false;
+  try{dismissed=sessionStorage.getItem('tfocus-pwa-dismissed')==='1';}catch(e){}
+  function show(){if(!isStandalone&&!dismissed)panel.classList.add('is-visible');}
+  function hide(){panel.classList.remove('is-visible');}
+  if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){
+    window.addEventListener('load',function(){navigator.serviceWorker.register('/service-worker.js',{scope:'/'}).catch(function(error){console.warn('TFOCUS offline support could not be enabled:',error);});});
+  }
+  window.addEventListener('beforeinstallprompt',function(event){
+    event.preventDefault();promptEvent=event;installButton.textContent='Install app';help.style.display='none';show();
+  });
+  installButton.addEventListener('click',async function(){
+    if(promptEvent){
+      promptEvent.prompt();
+      try{await promptEvent.userChoice;}catch(e){}
+      promptEvent=null;hide();return;
+    }
+    // iOS Safari does not expose beforeinstallprompt; explain its native Add to Home Screen flow.
+    var ua=navigator.userAgent||'';
+    if(/iphone|ipad|ipod/i.test(ua)&&!isStandalone){
+      help.textContent='To install: tap the Share button in Safari, then choose “Add to Home Screen”.';help.style.display='block';return;
+    }
+    help.textContent='If your browser supports installation, use its menu and choose “Install app” or “Add to Home screen”.';help.style.display='block';
+  });
+  dismissButton.addEventListener('click',function(){hide();dismissed=true;try{sessionStorage.setItem('tfocus-pwa-dismissed','1');}catch(e){}});
+  window.addEventListener('appinstalled',function(){isStandalone=true;hide();promptEvent=null;});
+  // Some browsers do not fire beforeinstallprompt; offer browser-native guidance after a short delay.
+  window.addEventListener('load',function(){if(!isStandalone&&!dismissed&&!promptEvent){setTimeout(function(){if(!promptEvent)show();},1800);}});
 })();
 </script>
 
