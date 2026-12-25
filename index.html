@@ -2753,6 +2753,7 @@
           </div>
           <button class="drawer-link" id="drawerWhatVexCanDo" type="button"><span>✦</span><span><strong>What TFOCUS can do</strong><small>Browse every tool, grouped and ready</small></span></button>
           <button class="drawer-link" id="drawerLightDark" type="button"><span>◐</span><span><strong id="drawerLightDarkLabel">Light mode</strong><small id="drawerLightDarkHint">Switch between light and dark UI</small></span></button>
+          <button class="drawer-link" id="drawerInstallApp" type="button"><span>↓</span><span><strong>Install app</strong><small>Add TFOCUS to your home screen</small></span></button>
           <button class="drawer-link" id="drawerUploadNotes" type="button"><span>↥</span><span><strong id="drawerUploadTitle">Upload Notes</strong><small id="drawerUploadHint">Choose multiple files or add more notes</small></span></button>
           <button class="drawer-link" id="drawerTestImprovements" type="button"><span>▣</span><span><strong>Your Test Improvements</strong><small>Review quiz results and weak topics</small></span></button>
           <button class="drawer-link" id="drawerTour" type="button"><span>➜</span><span><strong>Take the tour</strong><small>A quick walkthrough of the app</small></span></button>
@@ -10177,6 +10178,10 @@ html body #study-tools .exam-grid{max-width:860px}
     <button type="button" id="tfocusInstallNow">Install app</button>
     <button type="button" id="tfocusInstallDismiss" aria-label="Dismiss install prompt">Not now</button>
   </div>
+  <label class="tfocus-install-never" style="display:flex;align-items:center;gap:9px;margin-top:12px;font-size:12px;color:#d8c7b8;cursor:pointer">
+    <input type="checkbox" id="tfocusInstallNever" />
+    Don't show this again
+  </label>
   <div id="tfocusInstallHelp" aria-live="polite"></div>
 </div>
 <script id="tfocus-pwa-install">
@@ -10187,11 +10192,15 @@ html body #study-tools .exam-grid{max-width:860px}
   var installButton=document.getElementById('tfocusInstallNow');
   var dismissButton=document.getElementById('tfocusInstallDismiss');
   var help=document.getElementById('tfocusInstallHelp');
+  var neverCheckbox=document.getElementById('tfocusInstallNever');
+  var menuInstallButton=document.getElementById('drawerInstallApp');
   if(!panel||!installButton||!dismissButton)return;
   var isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
   var dismissed=false;
-  try{dismissed=sessionStorage.getItem('tfocus-pwa-dismissed')==='1';}catch(e){}
-  function show(){if(!isStandalone&&!dismissed)panel.classList.add('is-visible');}
+  var neverShow=false;
+  try{dismissed=sessionStorage.getItem('tfocus-pwa-dismissed')==='1';neverShow=localStorage.getItem('tfocus-pwa-never-show')==='1';}catch(e){}
+  if(neverCheckbox)neverCheckbox.checked=neverShow;
+  function show(force){if(!isStandalone&&(force||(!dismissed&&!neverShow)))panel.classList.add('is-visible');}
   function hide(){panel.classList.remove('is-visible');}
   if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){
     window.addEventListener('load',function(){navigator.serviceWorker.register('/service-worker.js',{scope:'/'}).catch(function(error){console.warn('TFOCUS offline support could not be enabled:',error);});});
@@ -10213,6 +10222,25 @@ html body #study-tools .exam-grid{max-width:860px}
     help.textContent='If your browser supports installation, use its menu and choose “Install app” or “Add to Home screen”.';help.style.display='block';
   });
   dismissButton.addEventListener('click',function(){hide();dismissed=true;try{sessionStorage.setItem('tfocus-pwa-dismissed','1');}catch(e){}});
+  if(neverCheckbox){
+    neverCheckbox.addEventListener('change',function(){
+      neverShow=neverCheckbox.checked;
+      try{if(neverShow)localStorage.setItem('tfocus-pwa-never-show','1');else localStorage.removeItem('tfocus-pwa-never-show');}catch(e){}
+      if(neverShow)hide();
+    });
+  }
+  if(menuInstallButton){
+    menuInstallButton.addEventListener('click',function(){
+      var closeButton=document.getElementById('menuClose');
+      if(closeButton)closeButton.click();
+      show(true);
+      if(isStandalone){
+        help.textContent='TFOCUS is already installed on this device.';
+        help.style.display='block';
+        panel.classList.add('is-visible');
+      }
+    });
+  }
   window.addEventListener('appinstalled',function(){isStandalone=true;hide();promptEvent=null;});
   // Some browsers do not fire beforeinstallprompt; offer browser-native guidance after a short delay.
   window.addEventListener('load',function(){if(!isStandalone&&!dismissed&&!promptEvent){setTimeout(function(){if(!promptEvent)show();},1800);}});
