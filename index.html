@@ -10362,8 +10362,8 @@ pane.innerHTML=`<div class="study-intro"><div><span class="section-kicker">GEOGR
   <button class="btn btn-outline" id="mmClear" type="button">Clear</button>
 </div>
 <div id="mmLangChoice" style="display:none;margin-top:14px;padding:14px;border:1px solid rgba(234,146,83,.35);border-radius:14px;background:rgba(234,146,83,.08)">
-  <strong style="display:block;margin-bottom:6px;font-size:14px">Multiple languages detected</strong>
-  <p class="muted small" style="margin:0 0 12px" id="mmLangMsg">This worksheet contains both English and Malayalam. Pick one language so OCR does not mix them.</p>
+  <strong style="display:block;margin-bottom:6px;font-size:14px">Choose OCR language</strong>
+  <p class="muted small" style="margin:0 0 12px" id="mmLangMsg">Pick one language so questions and answers are not mixed.</p>
   <div style="display:flex;flex-wrap:wrap;gap:8px">
     <button class="btn btn-primary" id="mmLangEng" type="button">English (recommended)</button>
     <button class="btn btn-outline" id="mmLangMal" type="button">Malayalam</button>
@@ -10526,36 +10526,35 @@ function countLangLabel(langs){
 function cleanOCRText(raw,lang){
   if(!raw)return '';
   var t=String(raw);
-  if(lang==='eng'||!lang){
-    // Strip Malayalam and most non-Latin so questions stay clean
+  // Always kill pure Malayalam runs when we want English questions
+  if(lang!=='mal'){
     t=t.replace(/[\u0D00-\u0D7F]+/g,' ');
-    t=t.replace(/[^\x00-\x7F\u00B0\u00BD\u00BC\u00BE]/g,' ');
-  }else if(lang==='mal'){
-    t=t.replace(/[^\u0D00-\u0D7F\x00-\x7F\u00B0]/g,' ');
+    t=t.replace(/[^\x00-\x7F\u00B0\u00BD\u00BC\u00BE\n]/g,' ');
   }
   t=t
-    .replace(/[|\\\/_{}«»„“”‘’•·]/g,' ')
+    .replace(/[|\\\/_{}«»„“”‘’•·\[\]<>]/g,' ')
     .replace(/[^\S\r\n]+/g,' ')
     .replace(/\s*\n\s*/g,'\n')
-    // common OCR letter fixes for a) b) c) d)
-    .replace(/(^|[\s\n])[2zZ]\s*[\)\]\.\:\-]\s*/gm,'$1b) ')
-    .replace(/(^|[\s\n])[cC]\s*[\)\]\.\:\-]\s*/gm,'$1c) ')
-    .replace(/(^|[\s\n])[oO0]\s*[\)\]\.\:\-]\s*/gm,'$1d) ')
-    .replace(/(^|[\s\n])[aA]\s*[\)\]\.\:\-]\s*/gm,'$1a) ')
-    .replace(/(^|[\s\n])[dD]\s*[\)\]\.\:\-]\s*/gm,'$1d) ')
-    // degree symbols
+    // fix common OCR letter mistakes for options
+    .replace(/(^|[\n\s])[2zZ]\s*[\)\]\.\:\-]\s*/g,'$1b) ')
+    .replace(/(^|[\n\s])[cC]\s*[\)\]\.\:\-]\s*/g,'$1c) ')
+    .replace(/(^|[\n\s])[oO0]\s*[\)\]\.\:\-]\s*/g,'$1d) ')
+    .replace(/(^|[\n\s])[aA]\s*[\)\]\.\:\-]\s*/g,'$1a) ')
+    .replace(/(^|[\n\s])[dD]\s*[\)\]\.\:\-]\s*/g,'$1d) ')
+    .replace(/(^|[\n\s])[bB]\s*[\)\]\.\:\-]\s*/g,'$1b) ')
     .replace(/(\d)\s*[°oO"”]\s*/g,'$1° ')
-    .replace(/(\d)\s*and\s*(\d)/gi,'$1° and $2')
-    // place name fixes
     .replace(/\bS\s*avanna\b/gi,'Savanna')
     .replace(/\bT\s*aiga\b/gi,'Taiga')
     .replace(/\bAtac\s*ama\b/gi,'Atacama')
     .replace(/\bD[o0]wns?\b/gi,'Downs')
     .replace(/\bSavann\s*a\b/gi,'Savanna')
-    .replace(/\bPrair\s*ie\b/gi,'Prairie')
-    .replace(/\bSteppe\b/gi,'Steppe')
-    .replace(/\bidentify the following geoinformation[^\n]*/gi,'')
+    .replace(/\bidentify the following[^\n]*/gi,'')
+    .replace(/\bgeoinformation[^\n]*/gi,'')
     .replace(/\bModel\s*20\d{2}\b/gi,'')
+    .replace(/\boutline map of the world[^\n]*/gi,'')
+    .replace(/\bShot on[^\n]*/gi,'')
+    .replace(/\bnarzo[^\n]*/gi,'')
+    .replace(/\brealme[^\n]*/gi,'')
     .trim();
   return t;
 }
@@ -10564,114 +10563,144 @@ function extractLines(text){
   return String(text||'').split(/\r?\n/).map(function(l){return l.trim().replace(/\s+/g,' ');}).filter(function(l){return l.length>1;});
 }
 
-function isLikelyQuestion(line){
-  // Accept a) ... even when OCR mangled the letter earlier
-  var m=line.match(/^[a-d]\)\s*(.+)$/i)||line.match(/^(?:[2z]|b)\)\s*(.+)$/i);
-  if(!m)return false;
-  var body=(m[1]||'').trim().toLowerCase();
-  if(body.length<14)return false;
-  if(/^(savanna|taiga|atacama|downs|prairie|steppe|pampas|veldt|desert|grassland|sahara|gobi|thar)\s*$/i.test(body))return false;
-  var geo=/(grassland|desert|climatic|region|tropical|temperate|northern|southern|hemisphere|africa|america|australia|hot|cold|between|lies|identify|mark|outline|map|world)/i;
-  return geo.test(body)||body.split(/\s+/).length>=4;
+// Known short answers that appear as map labels
+var KNOWN_ANSWERS={
+  savanna:'Savanna', taiga:'Taiga', atacama:'Atacama', downs:'Downs',
+  prairie:'Prairie', steppe:'Steppe', pampas:'Pampas', veldt:'Veldt',
+  sahara:'Sahara', gobi:'Gobi', thar:'Thar', kalahari:'Kalahari',
+  mediterranean:'Mediterranean'
+};
+
+function normalizePlace(s){
+  var k=String(s||'').toLowerCase().replace(/[^a-z]/g,'');
+  return KNOWN_ANSWERS[k]||null;
 }
 
-function isLikelyAnswer(line){
-  var m=line.match(/^[a-d]\)\s*(.+)$/i);
-  if(!m)return false;
-  var body=m[1].trim();
-  if(body.length<2||body.length>48)return false;
-  return !isLikelyQuestion(line);
+function isQuestionBody(body){
+  body=String(body||'').toLowerCase().trim();
+  if(body.length<16)return false;
+  if(normalizePlace(body))return false;
+  if(/^(savanna|taiga|atacama|downs|prairie|steppe)\s*$/i.test(body))return false;
+  return /(grassland|desert|climatic|region|tropical|temperate|northern|southern|hemisphere|africa|america|australia|hot|cold|between|lies|mark|world)/i.test(body)
+    || body.split(/\s+/).length>=5;
+}
+
+function isAnswerBody(body){
+  body=String(body||'').trim();
+  if(body.length<2||body.length>40)return false;
+  if(normalizePlace(body))return true;
+  // short capitalized place-like words
+  if(/^[A-Z][a-z]+(?:\s[A-Z][a-z]+)?$/.test(body)&&body.split(/\s+/).length<=3)return true;
+  return false;
 }
 
 function parseQA(text,lang){
   lang=lang||chosenLang||'eng';
   var cleaned=cleanOCRText(text,lang);
   var lines=extractLines(cleaned);
-  var qs=[],answers={},inAns=false,seenQ={},seenA={};
 
-  // Normalize lines that start with OCR-mangled letters into a) b) c) d)
+  // Normalize option letters at start of lines
   lines=lines.map(function(line){
-    line=line
+    return line
       .replace(/^[2zZ]\s*[\)\]\.\:\-]\s*/,'b) ')
       .replace(/^[cC]\s*[\)\]\.\:\-]\s*/,'c) ')
       .replace(/^[oO0]\s*[\)\]\.\:\-]\s*/,'d) ')
       .replace(/^[aA]\s*[\)\]\.\:\-]\s*/,'a) ')
       .replace(/^[dD]\s*[\)\]\.\:\-]\s*/,'d) ')
-      .replace(/^[\u0D00-\u0D7F\W]*([a-d])\)\s*/i,'$1) ');
-    return line;
+      .replace(/^[bB]\s*[\)\]\.\:\-]\s*/,'b) ')
+      .replace(/^[^a-dA-D]*([a-dA-D])\)\s*/,'$1) ');
   });
+
+  var questions={}; // letter -> text
+  var answers={};   // letter -> place name
+  var looseAnswers=[]; // place names found without clear letter
 
   lines.forEach(function(line){
-    if(/^(ans\.?|answers?|answer\s*key)\b/i.test(line)){inAns=true;return;}
     var m=line.match(/^([a-d])\)\s*(.+)$/i);
-    if(!m)return;
+    if(!m){
+      // bare place name somewhere (map label)
+      var place=normalizePlace(line);
+      if(place)looseAnswers.push(place);
+      return;
+    }
     var letter=m[1].toLowerCase();
     var body=m[2].trim().replace(/[.)]+$/,'').trim();
-    // strip leftover Malayalam fragments that survived
-    body=body.replace(/[\u0D00-\u0D7F]+/g,' ').replace(/\s+/g,' ').trim();
-    if(!body||body.length<3)return;
+    body=body.replace(/\s+/g,' ').trim();
+    if(!body)return;
 
-    if(isLikelyQuestion(line)&&!seenQ[letter]){
-      qs.push({letter:letter,text:body,raw:line});
-      seenQ[letter]=true;
-    }else if((isLikelyAnswer(line)||inAns)&&!seenA[letter]){
-      answers[letter]=body;
-      seenA[letter]=true;
+    if(isQuestionBody(body)){
+      // prefer the longest / cleanest question for each letter
+      if(!questions[letter]||body.length>questions[letter].length){
+        questions[letter]=body;
+      }
+    }else if(isAnswerBody(body)){
+      var place=normalizePlace(body)||body;
+      answers[letter]=place;
+    }else{
+      // medium length - could be broken question
+      if(body.length>25&&!questions[letter]&&/(africa|america|australia|hemisphere|grassland|desert|region)/i.test(body)){
+        questions[letter]=body;
+      }
     }
   });
 
-  // Known answers fallback from full cleaned text
-  if(Object.keys(answers).length<Math.max(qs.length,1)){
-    var re=/([a-d])\)\s*(Savanna|Taiga|Atacama|Downs|Prairie|Steppe|Pampas|Veldt|Sahara|Gobi|Thar|Kalahari|Mediterranean)[^\w]*/gi;
-    var am;
-    while((am=re.exec(cleaned))!==null){
-      var L=am[1].toLowerCase();
-      if(!answers[L])answers[L]=am[2];
-    }
+  // Also hunt known answers with letters anywhere in the blob
+  var re=/([a-d])\)\s*(Savanna|Taiga|Atacama|Downs|Prairie|Steppe|Pampas|Veldt|Sahara|Gobi|Thar|Kalahari)/gi;
+  var am;
+  while((am=re.exec(cleaned))!==null){
+    var L=am[1].toLowerCase();
+    if(!answers[L])answers[L]=am[2];
   }
 
-  // Ans. block
-  var ansIdx=cleaned.search(/\bAns\.?\b/i);
-  if(ansIdx>=0){
-    var tail=cleaned.slice(ansIdx);
-    var re2=/([a-d])\)\s*([A-Za-z][A-Za-z\s\-]{1,40})/g;
-    var am2;
-    while((am2=re2.exec(tail))!==null){
-      var L=am2[1].toLowerCase();
-      var v=am2[2].trim().replace(/[.)]+$/,'').trim();
-      if(v&&!answers[L]&&v.length<45)answers[L]=v;
-    }
-  }
+  // If answers still missing, try to assign known places that appeared without letters
+  // (common when OCR only reads the map label text)
+  var used={};
+  Object.keys(answers).forEach(function(k){used[answers[k].toLowerCase()]=true;});
+  var free=looseAnswers.filter(function(p){return !used[p.toLowerCase()];});
 
-  // If we have questions but missing answers, still return them with placeholder so user can fill
-  var result=qs.map(function(q){
-    var answer=answers[q.letter]||'';
-    return {
-      q:q.text,
-      answer:answer,
+  // Classic Kerala SSLC mapping hints when structure is clear
+  var classic={
+    'tropical grassland in africa':'Savanna',
+    'climatic region which lies between':'Taiga',
+    'hot desert in south america':'Atacama',
+    'temperate grassland in australia':'Downs'
+  };
+
+  var result=[];
+  ['a','b','c','d'].forEach(function(letter){
+    var q=questions[letter];
+    if(!q)return;
+    // strip leftover junk in question
+    q=q
+      .replace(/\([^)]*\)/g,' ')          // remove (malayalam leftovers)
+      .replace(/\s+/g,' ')
+      .replace(/^[^A-Za-z]+/,'')
+      .trim();
+    if(q.length<12)return;
+
+    var ans=answers[letter]||'';
+    if(!ans){
+      // try classic match
+      var ql=q.toLowerCase();
+      Object.keys(classic).forEach(function(key){
+        if(ql.indexOf(key)!==-1)ans=classic[key];
+      });
+    }
+    if(!ans&&free.length){
+      ans=free.shift();
+    }
+
+    result.push({
+      q:q,
+      answer:ans,
       x:null,y:null,
-      letter:q.letter,
-      uncertain:!answer||q.text.length<18
-    };
+      letter:letter,
+      uncertain:!ans||q.length<20
+    });
   });
 
-  // Keep items that at least have a question; empty answer is editable
-  result=result.filter(function(item){return item.q&&item.q.length>8;});
-
-  if(!result.length){
-    // last-resort loose extraction
-    var looseQ={},looseA={};
-    lines.forEach(function(line){
-      var m=line.match(/^([a-d])\)\s*(.+)$/i);
-      if(!m)return;
-      var letter=m[1].toLowerCase(),body=m[2].trim().replace(/[\u0D00-\u0D7F]+/g,' ').replace(/\s+/g,' ').trim();
-      if(body.length>18&&!looseQ[letter])looseQ[letter]=body;
-      else if(body.length>=2&&body.length<=45&&!looseA[letter])looseA[letter]=body;
-    });
-    result=Object.keys(looseQ).sort().map(function(L){
-      return {q:looseQ[L],answer:looseA[L]||'',x:null,y:null,letter:L,uncertain:!looseA[L]};
-    });
-  }
+  // sort a b c d
+  result.sort(function(a,b){return a.letter.localeCompare(b.letter);});
   return result;
 }
 
@@ -10820,22 +10849,19 @@ async function runOCR(){
     var langs=detectLanguages(probeText);
     var multi=countLangLabel(langs)>=2;
 
-    if(multi){
-      // Ask user to choose
-      pendingOcrLangs=langs;
-      var msg='Detected English'+(langs.eng?' ✓':'')+' and Malayalam'+(langs.mal?' ✓':'')+'. Pick one so OCR does not mix scripts.';
-      $('mmLangMsg').textContent=msg;
-      $('mmLangChoice').style.display='block';
-      status('Multiple languages found. Choose one below.');
-      btn.disabled=false;
-      // Store the probe text temporarily so user can still see something
-      $('mmOCRText').value=probeText;
-      return;
-    }
-
-    // Single language — go straight to final OCR with the dominant one
-    var autoLang=langs.mal&&!langs.eng?'mal':'eng';
-    await finishOCRWithLang(autoLang);
+    // Always ask the user which language to use for extraction.
+    // This prevents English/Malayalam mixing on Kerala worksheets.
+    pendingOcrLangs=langs;
+    var bits=[];
+    if(langs.eng)bits.push('English');
+    if(langs.mal)bits.push('Malayalam');
+    var detected=bits.length?bits.join(' + '):'unclear scripts';
+    $('mmLangMsg').textContent='Detected: '+detected+'. Choose the language for questions & answers (English recommended for map worksheets).';
+    $('mmLangChoice').style.display='block';
+    status('Choose a language below, then OCR will finish.');
+    $('mmOCRText').value=probeText;
+    btn.disabled=false;
+    return;
   }catch(err){
     console.error('[TFOCUS Map Master OCR]',err);
     status('OCR failed: '+(err&&err.message?err.message:'unknown')+'. Try again or type questions manually.');
