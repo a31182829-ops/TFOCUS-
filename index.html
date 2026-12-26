@@ -10402,7 +10402,35 @@ if(mode==='crop'&&cropStart&&cropCurrent){ctx.save();ctx.strokeStyle='#ea9253';c
 if(mode==='setup'){questions.forEach(function(q,i){if(q.x!=null){ctx.fillStyle='#ea9253';ctx.beginPath();ctx.arc(q.x*canvas.width,q.y*canvas.height,7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#21150e';ctx.font='bold 12px sans-serif';ctx.fillText(String(i+1),q.x*canvas.width+9,q.y*canvas.height-8);}});}
 if(mode==='quiz'&&answered&&questions[quizIndex]&&questions[quizIndex].x!=null){var q=questions[quizIndex];ctx.strokeStyle='#24b47e';ctx.lineWidth=3;ctx.beginPath();ctx.arc(q.x*canvas.width,q.y*canvas.height,13,0,Math.PI*2);ctx.stroke();}}
 function showMap(){var data=cleanData||mapData;if(!data)return;img.onload=function(){canvas.hidden=false;$('mmEmpty').hidden=true;draw();};img.src=data;}
-function render(){var box=$('mmQuestions');box.innerHTML='';if(!questions.length){box.innerHTML='<p class="muted small">No questions imported yet.</p>';return;}questions.forEach(function(q,i){var row=document.createElement('div');row.className='mapmaster-q';var info=document.createElement('div'),strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=(i+1)+'. '+q.q;small.textContent=q.answer+(q.x==null?' · location needs setting':' · location set')+(q.uncertain?' · ⚠ uncertain OCR':'');info.append(strong,small);var b=document.createElement('button');b.type='button';b.className='btn btn-outline';b.textContent=q.x==null?'Set location':'Edit';b.addEventListener('click',function(){pendingIndex=i;setMode('setup');status('Tap the map to set: '+q.answer);});row.append(info,b);box.appendChild(row);});}
+function render(){
+  var box=$('mmQuestions');box.innerHTML='';
+  if(!questions.length){box.innerHTML='<p class="muted small">No questions imported yet.</p>';return;}
+  questions.forEach(function(q,i){
+    var row=document.createElement('div');row.className='mapmaster-q';
+    var info=document.createElement('div');info.style.minWidth='0';info.style.flex='1';
+    var strong=document.createElement('strong');strong.style.display='block';strong.style.overflowWrap='anywhere';
+    strong.textContent=(i+1)+'. '+(q.q||'');
+    var small=document.createElement('small');
+    var locTxt=q.x==null?' · location needs setting':' · location set';
+    small.textContent=(q.answer||'(no answer)')+locTxt+(q.uncertain?' · uncertain':'');
+    info.append(strong,small);
+    var b=document.createElement('button');b.type='button';b.className='btn btn-outline';
+    b.textContent=q.x==null?'Set location':'Edit location';
+    b.style.flex='0 0 auto';
+    b.addEventListener('click',function(ev){
+      ev.preventDefault();ev.stopPropagation();
+      pendingIndex=i;
+      setMode('setup');
+      // scroll map into view so user knows where to tap
+      var wrap=$('mmCanvasWrap')||canvas;
+      if(wrap&&wrap.scrollIntoView)try{wrap.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}
+      status('SETUP MODE — Tap the map where "'+(q.answer||'this place')+'" belongs.');
+      // brief visual pulse on canvas wrap
+      if(wrap&&wrap.style){wrap.style.outline='2px solid #ea9253';setTimeout(function(){wrap.style.outline='';},1200);}
+    });
+    row.append(info,b);box.appendChild(row);
+  });
+}
 
 /* ========== HEAVY IMAGE PREPROCESSING ========== */
 function preprocessImage(dataUrl){
@@ -10658,37 +10686,55 @@ function parseQA(text,lang){
   Object.keys(answers).forEach(function(k){used[answers[k].toLowerCase()]=true;});
   var free=looseAnswers.filter(function(p){return !used[p.toLowerCase()];});
 
-  // Classic Kerala SSLC mapping hints when structure is clear
-  var classic={
-    'tropical grassland in africa':'Savanna',
-    'climatic region which lies between':'Taiga',
-    'hot desert in south america':'Atacama',
-    'temperate grassland in australia':'Downs'
-  };
+  // Classic Kerala SSLC mapping — unique, order-independent
+  var classicRules=[
+    {keys:['tropical grassland','grassland in africa','africa'], answer:'Savanna'},
+    {keys:['climatic region','between 55','55°','70°','northern hemisphere','taiga'], answer:'Taiga'},
+    {keys:['hot desert','desert in south','south america','atacama'], answer:'Atacama'},
+    {keys:['temperate grassland','grassland in australia','australia','downs'], answer:'Downs'}
+  ];
 
+  function matchClassic(qtext){
+    var ql=String(qtext||'').toLowerCase();
+    for(var r=0;r<classicRules.length;r++){
+      for(var k=0;k<classicRules[r].keys.length;k++){
+        if(ql.indexOf(classicRules[r].keys[k])!==-1)return classicRules[r].answer;
+      }
+    }
+    return '';
+  }
+
+  var usedAnswers={};
   var result=[];
   ['a','b','c','d'].forEach(function(letter){
     var q=questions[letter];
     if(!q)return;
-    // strip leftover junk in question
     q=q
-      .replace(/\([^)]*\)/g,' ')          // remove (malayalam leftovers)
+      .replace(/\([^)]*\)/g,' ')
       .replace(/\s+/g,' ')
       .replace(/^[^A-Za-z]+/,'')
+      .replace(/\s*:\s*$/,'')
       .trim();
     if(q.length<12)return;
 
     var ans=answers[letter]||'';
-    if(!ans){
-      // try classic match
-      var ql=q.toLowerCase();
-      Object.keys(classic).forEach(function(key){
-        if(ql.indexOf(key)!==-1)ans=classic[key];
-      });
+    // prefer classic match (more reliable than OCR map labels for these papers)
+    var classicAns=matchClassic(q);
+    if(classicAns)ans=classicAns;
+
+    // avoid duplicate answers
+    if(ans&&usedAnswers[ans.toLowerCase()]){
+      // if duplicate, try classic again or leave empty for user
+      if(classicAns&&!usedAnswers[classicAns.toLowerCase()])ans=classicAns;
+      else ans='';
     }
     if(!ans&&free.length){
-      ans=free.shift();
+      while(free.length){
+        var cand=free.shift();
+        if(!usedAnswers[cand.toLowerCase()]){ans=cand;break;}
+      }
     }
+    if(ans)usedAnswers[ans.toLowerCase()]=true;
 
     result.push({
       q:q,
@@ -10699,7 +10745,25 @@ function parseQA(text,lang){
     });
   });
 
-  // sort a b c d
+  // If we still have fewer than 4, try to pull any remaining long English lines as questions
+  if(result.length<4){
+    lines.forEach(function(line){
+      if(result.length>=4)return;
+      var body=line.replace(/^[a-d]\)\s*/i,'').trim();
+      if(!isQuestionBody(body))return;
+      body=body.replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim();
+      if(body.length<16)return;
+      // skip if already have similar
+      var exists=result.some(function(r){return r.q.toLowerCase().slice(0,30)===body.toLowerCase().slice(0,30);});
+      if(exists)return;
+      var letter=['a','b','c','d'].find(function(L){return !result.some(function(r){return r.letter===L;});})||String.fromCharCode(97+result.length);
+      var ans=matchClassic(body);
+      if(ans&&usedAnswers[ans.toLowerCase()])ans='';
+      if(ans)usedAnswers[ans.toLowerCase()]=true;
+      result.push({q:body,answer:ans,x:null,y:null,letter:letter,uncertain:!ans});
+    });
+  }
+
   result.sort(function(a,b){return a.letter.localeCompare(b.letter);});
   return result;
 }
@@ -10930,10 +10994,12 @@ $('mmErase').addEventListener('click',function(){
 });
 $('mmSetup').addEventListener('click',function(){
   if(!questions.length)return status('Import questions first.');
-  var i=questions.findIndex(function(q){return q.x==null;});
+  var i=questions.findIndex(function(q){return q.x==null||q.y==null;});
   if(i<0)i=0;
   pendingIndex=i;setMode('setup');
-  status('Tap the correct map location for: '+questions[i].answer);
+  var wrap=$('mmCanvasWrap')||canvas;
+  if(wrap&&wrap.scrollIntoView)try{wrap.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}
+  status('SETUP MODE — Tap the map for: '+(questions[i].answer||questions[i].q.slice(0,40)));
 });
 $('mmAdd').addEventListener('click',function(){
   var q=$('mmQuestion').value.trim(),a=$('mmAnswer').value.trim();
@@ -10998,7 +11064,19 @@ function down(e){
   var p=pos(e);
   if(mode==='crop'){cropStart=p;cropCurrent=p;canvas.setPointerCapture(e.pointerId);draw();return;}
   if(mode==='erase'){eraseDown=true;lastPoint=p;canvas.setPointerCapture(e.pointerId);eraseAt(p,p);return;}
-  if(mode==='setup'&&pendingIndex>=0){questions[pendingIndex].x=p.x;questions[pendingIndex].y=p.y;pendingIndex=-1;save();render();setMode('view');status('Answer location saved.');return;}
+  if(mode==='setup'){
+    if(pendingIndex<0||pendingIndex>=questions.length){
+      status('Select a question first (tap Set location / Edit location), then tap the map.');
+      return;
+    }
+    questions[pendingIndex].x=p.x;
+    questions[pendingIndex].y=p.y;
+    var savedName=questions[pendingIndex].answer||('Q'+(pendingIndex+1));
+    pendingIndex=-1;
+    save();render();setMode('view');
+    status('Location saved for '+savedName+'.');
+    return;
+  }
   if(mode==='quiz')markQuiz(p);
 }
 function move(e){var p=pos(e);if(mode==='crop'&&cropStart){cropCurrent=p;draw();return;}if(!eraseDown||mode!=='erase')return;eraseAt(lastPoint,p);lastPoint=p;}
