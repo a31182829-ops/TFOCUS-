@@ -10247,5 +10247,90 @@ html body #study-tools .exam-grid{max-width:860px}
 })();
 </script>
 
+
+<style id="tfocus-map-master-styles">
+#study-mapmaster .mapmaster-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:16px;align-items:start}
+#study-mapmaster .mapmaster-canvas-wrap{position:relative;overflow:hidden;border:1px solid var(--line,rgba(234,146,83,.25));border-radius:16px;background:#f7f7f5;min-height:220px;display:grid;place-items:center;touch-action:pan-y}
+#study-mapmaster canvas{display:block;width:100%;height:auto;max-height:68vh;object-fit:contain;cursor:crosshair;touch-action:pan-y}
+#study-mapmaster .mapmaster-empty{padding:38px 18px;text-align:center;color:#5e5e5e}
+#study-mapmaster .mapmaster-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#study-mapmaster .mapmaster-actions button,#study-mapmaster .mapmaster-card button{min-height:38px}
+#study-mapmaster .mapmaster-list{display:grid;gap:8px;margin-top:12px}
+#study-mapmaster .mapmaster-q{padding:11px 12px;border:1px solid var(--line,rgba(234,146,83,.2));border-radius:12px;background:var(--surface,rgba(255,255,255,.035));display:flex;justify-content:space-between;gap:10px;align-items:center}
+#study-mapmaster .mapmaster-q small{display:block;color:var(--muted,#aaa);margin-top:3px}
+#study-mapmaster .mapmaster-status{min-height:24px;margin-top:10px;font-size:13px;color:var(--muted,#aaa)}
+#study-mapmaster .mapmaster-tools{display:grid;gap:10px}
+#study-mapmaster .mapmaster-tools input[type=text],#study-mapmaster .mapmaster-tools input[type=file]{width:100%;min-width:0}
+#study-mapmaster .mapmaster-tools input[type=text]{padding:12px;border-radius:12px;border:1px solid var(--line,rgba(234,146,83,.25));background:var(--card,rgba(255,255,255,.04));color:var(--text,inherit)}
+#study-mapmaster .mapmaster-pill{display:inline-flex;padding:5px 9px;border-radius:999px;background:rgba(234,146,83,.12);color:var(--acc,#ea9253);font-size:11px;font-weight:700}
+#study-mapmaster .mapmaster-feedback{padding:12px;border-radius:12px;background:rgba(234,146,83,.09);border:1px solid rgba(234,146,83,.2);margin-top:10px}
+@media(max-width:760px){#study-mapmaster .mapmaster-layout{grid-template-columns:1fr}#study-mapmaster .mapmaster-canvas-wrap{min-height:180px}}
+</style>
+<script id="tfocus-map-master">
+(function(){
+  'use strict';
+  var KEY='tfocus_mapmaster_v1', $=function(id){return document.getElementById(id);};
+  var tabs=document.querySelector('.study-tabs');
+  if(!tabs||$('study-mapmaster'))return;
+  var tab=document.createElement('button');
+  tab.className='study-tab';tab.type='button';tab.dataset.studyTab='mapmaster';tab.setAttribute('role','tab');tab.setAttribute('aria-selected','false');tab.textContent='◎ Map Master';
+  tabs.appendChild(tab);
+  var pane=document.createElement('section');pane.className='study-pane';pane.id='study-mapmaster';
+  pane.innerHTML=`
+    <div class="study-intro"><div><span class="section-kicker">GEOGRAPHY · ACTIVE RECALL</span><h2>Map Master.</h2><p class="muted">Turn your map questions into an interactive marking practice. Your maps and question sets stay on this device.</p></div><div class="practice-icon mint-icon">◎</div></div>
+    <div class="surface mapmaster-card" style="padding:16px;margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><h3 style="margin:0 0 4px">1. Add your map</h3><p class="muted small" style="margin:0">Upload a clear JPG, PNG or WebP map image.</p></div><span class="mapmaster-pill">ON-DEVICE</span></div>
+      <div class="mapmaster-tools" style="margin-top:12px"><input id="mmFile" type="file" accept="image/png,image/jpeg,image/webp"><div class="mapmaster-actions"><button class="btn btn-outline" id="mmErase" type="button">Erase markings</button><button class="btn btn-outline" id="mmSetup" type="button">Set answer points</button><button class="btn btn-outline" id="mmQuiz" type="button">Start practice</button><button class="btn btn-outline" id="mmClear" type="button">Clear map</button></div><p class="muted small" id="mmModeHelp">Upload a map to begin. Use Erase markings to paint over existing labels or answer marks with the map's background colour.</p></div>
+    </div>
+    <div class="mapmaster-layout">
+      <div class="surface" style="padding:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><h3 style="margin:0">Map workspace</h3><span class="mapmaster-pill" id="mmMode">NO MAP</span></div>
+        <div class="mapmaster-canvas-wrap" id="mmCanvasWrap"><div class="mapmaster-empty" id="mmEmpty">Upload a map image to see it here.</div><canvas id="mmCanvas" hidden aria-label="Interactive map workspace"></canvas></div>
+        <div class="mapmaster-status" id="mmStatus" role="status" aria-live="polite">Your map is stored locally in this browser.</div>
+      </div>
+      <div class="surface" style="padding:16px">
+        <h3 style="margin:0 0 4px">2. Build your question set</h3>
+        <p class="muted small">Add a question and its answer, then select <b>Set answer points</b> and tap the correct place on the map.</p>
+        <div class="mapmaster-tools"><input id="mmQuestion" type="text" maxlength="180" placeholder="Question (e.g. Locate the Western Ghats)"><input id="mmAnswer" type="text" maxlength="100" placeholder="Answer name (e.g. Western Ghats)"><button class="btn btn-primary" id="mmAdd" type="button">Add question</button></div>
+        <div class="mapmaster-list" id="mmQuestions"></div>
+        <div class="mapmaster-feedback" id="mmQuizBox" hidden><div class="muted small" id="mmProgress">QUESTION 1</div><h3 id="mmPrompt" style="margin:6px 0 12px">Tap the correct location on the map.</h3><button class="btn btn-outline" id="mmNext" type="button" hidden>Next question</button><div id="mmResult" class="mapmaster-status"></div></div>
+      </div>
+    </div>`;
+  pane.style.marginTop='8px';tabs.parentNode.insertBefore(pane,tabs.nextSibling);
+  var canvas=$('mmCanvas'),ctx=canvas.getContext('2d'),img=new Image(),mapData=null,questions=[],mode='view',pendingIndex=-1,quizIndex=0,score=0,answered=false,eraseDown=false,lastPoint=null;
+  function loadSaved(){try{var d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){mapData=d.map||null;questions=Array.isArray(d.questions)?d.questions:[];}}catch(e){}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify({map:mapData,questions:questions}));status('Saved on this device.');}catch(e){status('Could not save: this map may be too large. Try a smaller image.');}}
+  function status(s){$('mmStatus').textContent=s;}
+  function setMode(m){mode=m;$('mmMode').textContent=({erase:'ERASE MARKINGS',setup:'SET ANSWER POINTS',quiz:'PRACTICE',view:'MAP READY'})[m]||m;$('mmModeHelp').textContent=({erase:'Draw over unwanted markings. The eraser uses white paint; it works best on white map backgrounds.',setup:'Tap the correct location for the question currently marked “Waiting for point”.',quiz:'Read the question and tap the location you think is correct.',view:'Upload a map, add questions, then set answer points.'})[m];draw();}
+  function draw(){
+    if(!img.src||!img.naturalWidth)return;
+    var max=1500,scale=Math.min(1,max/img.naturalWidth,max/img.naturalHeight);canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale);
+    ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    if(mode==='setup'){questions.forEach(function(q,i){if(q.x!=null){ctx.fillStyle='#ea9253';ctx.beginPath();ctx.arc(q.x*canvas.width,q.y*canvas.height,7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#21150e';ctx.font='bold 11px sans-serif';ctx.fillText(String(i+1),q.x*canvas.width+9,q.y*canvas.height-8);}});}
+    if(mode==='quiz'&&questions[quizIndex]&&questions[quizIndex].x!=null&&answered){var q=questions[quizIndex];ctx.strokeStyle='#24b47e';ctx.lineWidth=3;ctx.beginPath();ctx.arc(q.x*canvas.width,q.y*canvas.height,12,0,Math.PI*2);ctx.stroke();}
+  }
+  function showMap(){if(!mapData)return;img.onload=function(){canvas.hidden=false;$('mmEmpty').hidden=true;draw();};img.src=mapData;}
+  function renderQuestions(){var box=$('mmQuestions');box.innerHTML='';if(!questions.length){box.innerHTML='<p class="muted small">No questions added yet.</p>';return;}questions.forEach(function(q,i){var row=document.createElement('div');row.className='mapmaster-q';var info=document.createElement('div');var strong=document.createElement('strong');strong.textContent=(i+1)+'. '+q.q;var small=document.createElement('small');small.textContent=q.answer+(q.x==null?' · location not set':' · location set');info.append(strong,small);var b=document.createElement('button');b.type='button';b.className='btn btn-outline';b.textContent=q.x==null?'Set point':'Edit point';b.addEventListener('click',function(){pendingIndex=i;setMode('setup');status('Tap the map to place the answer for: '+q.q);});row.append(info,b);box.appendChild(row);});}
+  function getPos(e){var r=canvas.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))};}
+  function pointerDown(e){if(!mapData)return;var p=getPos(e);if(mode==='erase'){eraseDown=true;lastPoint=p;canvas.setPointerCapture(e.pointerId);eraseAt(p,p);return;}if(mode==='setup'&&pendingIndex>=0){questions[pendingIndex].x=p.x;questions[pendingIndex].y=p.y;pendingIndex=-1;save();renderQuestions();setMode('view');status('Answer location saved.');return;}if(mode==='quiz')checkAnswer(p);}
+  function eraseAt(a,b){var x1=a.x*canvas.width,y1=a.y*canvas.height,x2=b.x*canvas.width,y2=b.y*canvas.height;ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(10,canvas.width*.018);ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore();mapData=canvas.toDataURL('image/jpeg',.88);}
+  function pointerMove(e){if(!eraseDown||mode!=='erase')return;var p=getPos(e);eraseAt(lastPoint,p);lastPoint=p;}
+  function pointerUp(){if(eraseDown){eraseDown=false;save();img.onload=function(){draw();};img.src=mapData;}}
+  canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerUp);
+  $('mmFile').addEventListener('change',function(e){var file=e.target.files&&e.target.files[0];if(!file)return;if(!/^image\/(png|jpeg|webp)$/.test(file.type)){status('Please choose a JPG, PNG or WebP image.');return;}var reader=new FileReader();reader.onload=function(){var probe=new Image();probe.onload=function(){var max=1500,s=Math.min(1,max/probe.width,max/probe.height),c=document.createElement('canvas');c.width=Math.round(probe.width*s);c.height=Math.round(probe.height*s);c.getContext('2d').drawImage(probe,0,0,c.width,c.height);mapData=c.toDataURL('image/jpeg',.88);questions=[];save();showMap();renderQuestions();setMode('view');status('Map loaded. Add questions and set their answer points.');};probe.src=reader.result;};reader.readAsDataURL(file);});
+  $('mmErase').addEventListener('click',function(){if(!mapData)return status('Upload a map first.');setMode('erase');status('Draw over markings, then switch to another mode to finish.');});
+  $('mmSetup').addEventListener('click',function(){if(!mapData)return status('Upload a map first.');var i=questions.findIndex(function(q){return q.x==null;});if(i<0)i=0;if(!questions.length)return status('Add a question first.');pendingIndex=i;setMode('setup');status('Tap the map to set the location for: '+questions[i].q);});
+  $('mmAdd').addEventListener('click',function(){var q=$('mmQuestion').value.trim(),a=$('mmAnswer').value.trim();if(!q||!a){status('Enter both the question and its answer.');return;}questions.push({q:q,answer:a,x:null,y:null});$('mmQuestion').value='';$('mmAnswer').value='';save();renderQuestions();pendingIndex=questions.length-1;setMode('setup');status('Now tap the correct location for: '+q);});
+  function startQuiz(){if(!mapData)return status('Upload a map first.');var ready=questions.filter(function(q){return q.x!=null&&q.y!=null;});if(!ready.length)return status('Add questions and set their answer points first.');if(ready.length!==questions.length)questions=ready;quizIndex=0;score=0;answered=false;$('mmQuizBox').hidden=false;$('mmNext').hidden=true;setMode('quiz');showQuestion();}
+  function showQuestion(){var q=questions[quizIndex];$('mmProgress').textContent='QUESTION '+(quizIndex+1)+' / '+questions.length+' · SCORE '+score;$('mmPrompt').textContent=q.q;$('mmResult').textContent='Tap the location on the map.';$('mmNext').hidden=true;answered=false;draw();}
+  function checkAnswer(p){if(answered)return;var q=questions[quizIndex],dx=(p.x-q.x)*canvas.width,dy=(p.y-q.y)*canvas.height,dist=Math.sqrt(dx*dx+dy*dy),tol=Math.max(18,canvas.width*.035);answered=true;var ok=dist<=tol;if(ok)score++;$('mmResult').textContent=ok?'Correct! '+q.answer:'Not quite. Correct location: '+q.answer;$('mmProgress').textContent='QUESTION '+(quizIndex+1)+' / '+questions.length+' · SCORE '+score;$('mmNext').hidden=false;draw();}
+  $('mmQuiz').addEventListener('click',startQuiz);
+  $('mmNext').addEventListener('click',function(){if(quizIndex<questions.length-1){quizIndex++;showQuestion();}else{$('mmPrompt').textContent='Practice complete';$('mmProgress').textContent='FINAL SCORE '+score+' / '+questions.length;$('mmResult').textContent='Your map practice session is complete.';$('mmNext').textContent='Practise again';$('mmNext').onclick=function(){ $('mmNext').textContent='Next question';$('mmNext').onclick=null;startQuiz();};return;}});
+  $('mmClear').addEventListener('click',function(){if(!confirm('Remove this map and its questions from this device?'))return;mapData=null;questions=[];try{localStorage.removeItem(KEY);}catch(e){}canvas.hidden=true;$('mmEmpty').hidden=false;$('mmQuizBox').hidden=true;$('mmMode').textContent='NO MAP';status('Map and questions cleared from this device.');renderQuestions();});
+  tab.addEventListener('click',function(){document.querySelectorAll('[data-study-tab]').forEach(function(b){var on=b===tab;b.classList.toggle('selected',on);b.setAttribute('aria-selected',String(on));});document.querySelectorAll('.study-pane').forEach(function(p){p.classList.toggle('selected',p===pane);});});
+  loadSaved();if(mapData)showMap();renderQuestions();
+})();
+</script>
+
 </body>
 </html>
