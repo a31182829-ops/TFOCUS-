@@ -10276,10 +10276,70 @@ html body #study-tools .exam-grid{max-width:860px}
 @keyframes mmLangIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 #study-mapmaster #mmLangChoice .btn{min-height:40px}
 
-#study-mapmaster #mmMatchedList .mapmaster-q{padding:12px}
+#study-mapmaster #mmMatchedList .mapmaster-q{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:8px;
+  padding:14px;
+  min-width:0;
+}
+#study-mapmaster #mmMatchedList .mapmaster-q label{
+  font-size:11px;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  color:var(--muted,#aaa);
+  margin:0;
+}
+#study-mapmaster #mmMatchedList .mapmaster-q input,
+#study-mapmaster #mmMatchedList .mapmaster-q textarea{
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  padding:11px 12px;
+  border-radius:11px;
+  border:1px solid var(--line,rgba(234,146,83,.28));
+  background:var(--card,rgba(255,255,255,.05));
+  color:var(--text,#fbf5ef);
+  font:inherit;
+  line-height:1.4;
+}
+#study-mapmaster #mmMatchedList .mapmaster-q textarea{
+  min-height:72px;
+  resize:vertical;
+}
+#study-mapmaster #mmMatchedList .mm-pair-actions{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-top:2px;
+}
+#study-mapmaster #mmMatchedList .mm-pair-actions .btn{
+  min-height:36px;
+  flex:0 0 auto;
+}
+#study-mapmaster #mmReviewPanel{
+  overflow:hidden;
+  min-width:0;
+}
 #study-mapmaster #mmProcessedPreview img{background:#0a0a0a}
+@media(max-width:520px){
+  #study-mapmaster .mapmaster-layout{gap:12px}
+  #study-mapmaster #mmReviewPanel{padding:12px}
+  #study-mapmaster .mapmaster-actions{gap:6px}
+  #study-mapmaster .mapmaster-actions .btn{font-size:12px;padding:8px 10px}
+}
 
-@media(max-width:760px){#study-mapmaster .mapmaster-layout{grid-template-columns:1fr}#study-mapmaster .mapmaster-canvas-wrap{min-height:180px}}
+@media(max-width:760px){
+  #study-mapmaster .mapmaster-layout{grid-template-columns:1fr;gap:12px}
+  #study-mapmaster .mapmaster-canvas-wrap{min-height:180px}
+  #study-mapmaster .mapmaster-card,
+  #study-mapmaster .surface{min-width:0;overflow:hidden}
+  #study-mapmaster #mmOCRText{min-height:120px;font-size:14px}
+}
+@media(max-width:420px){
+  #study-mapmaster .mapmaster-actions .btn{flex:1 1 calc(50% - 6px);font-size:12px}
+}
 </style>
 <script id="tfocus-map-master">
 (function(){
@@ -10465,19 +10525,28 @@ function countLangLabel(langs){
 /* ========== TEXT CLEANING & PARSING (stronger) ========== */
 function cleanOCRText(raw,lang){
   if(!raw)return '';
-  var t=raw;
-  if(lang==='eng'){
-    // Keep only Latin + digits + common punctuation + degree
+  var t=String(raw);
+  if(lang==='eng'||!lang){
+    // Strip Malayalam and most non-Latin so questions stay clean
+    t=t.replace(/[\u0D00-\u0D7F]+/g,' ');
     t=t.replace(/[^\x00-\x7F\u00B0\u00BD\u00BC\u00BE]/g,' ');
   }else if(lang==='mal'){
-    // Keep Malayalam + basic Latin for letters a) b) etc.
     t=t.replace(/[^\u0D00-\u0D7F\x00-\x7F\u00B0]/g,' ');
   }
   t=t
-    .replace(/[|\\\/_{}«»„“”‘’]/g,' ')
-    .replace(/\s+/g,' ')
-    .replace(/(\d)\s*[°oO]\s*/g,'$1° ')
-    .replace(/\b([a-dA-D])\s*[\)\]\.\:\-]\s*/g,function(_,l){return l.toLowerCase()+') ';})
+    .replace(/[|\\\/_{}«»„“”‘’•·]/g,' ')
+    .replace(/[^\S\r\n]+/g,' ')
+    .replace(/\s*\n\s*/g,'\n')
+    // common OCR letter fixes for a) b) c) d)
+    .replace(/(^|[\s\n])[2zZ]\s*[\)\]\.\:\-]\s*/gm,'$1b) ')
+    .replace(/(^|[\s\n])[cC]\s*[\)\]\.\:\-]\s*/gm,'$1c) ')
+    .replace(/(^|[\s\n])[oO0]\s*[\)\]\.\:\-]\s*/gm,'$1d) ')
+    .replace(/(^|[\s\n])[aA]\s*[\)\]\.\:\-]\s*/gm,'$1a) ')
+    .replace(/(^|[\s\n])[dD]\s*[\)\]\.\:\-]\s*/gm,'$1d) ')
+    // degree symbols
+    .replace(/(\d)\s*[°oO"”]\s*/g,'$1° ')
+    .replace(/(\d)\s*and\s*(\d)/gi,'$1° and $2')
+    // place name fixes
     .replace(/\bS\s*avanna\b/gi,'Savanna')
     .replace(/\bT\s*aiga\b/gi,'Taiga')
     .replace(/\bAtac\s*ama\b/gi,'Atacama')
@@ -10485,21 +10554,25 @@ function cleanOCRText(raw,lang){
     .replace(/\bSavann\s*a\b/gi,'Savanna')
     .replace(/\bPrair\s*ie\b/gi,'Prairie')
     .replace(/\bSteppe\b/gi,'Steppe')
+    .replace(/\bidentify the following geoinformation[^\n]*/gi,'')
+    .replace(/\bModel\s*20\d{2}\b/gi,'')
     .trim();
   return t;
 }
 
 function extractLines(text){
-  return text.split(/\r?\n/).map(function(l){return l.trim().replace(/\s+/g,' ');}).filter(function(l){return l.length>1;});
+  return String(text||'').split(/\r?\n/).map(function(l){return l.trim().replace(/\s+/g,' ');}).filter(function(l){return l.length>1;});
 }
 
 function isLikelyQuestion(line){
-  if(!/^[a-d]\)\s*.{12,}/i.test(line))return false;
-  var body=line.replace(/^[a-d]\)\s*/i,'').toLowerCase();
+  // Accept a) ... even when OCR mangled the letter earlier
+  var m=line.match(/^[a-d]\)\s*(.+)$/i)||line.match(/^(?:[2z]|b)\)\s*(.+)$/i);
+  if(!m)return false;
+  var body=(m[1]||'').trim().toLowerCase();
+  if(body.length<14)return false;
   if(/^(savanna|taiga|atacama|downs|prairie|steppe|pampas|veldt|desert|grassland|sahara|gobi|thar)\s*$/i.test(body))return false;
-  if(body.length<16)return false;
-  var geo=/(grassland|desert|climatic|region|tropical|temperate|northern|southern|hemisphere|africa|america|australia|hot|cold|between|lies|identify|mark|outline|map)/i;
-  return geo.test(body)||body.split(/\s+/).length>=5;
+  var geo=/(grassland|desert|climatic|region|tropical|temperate|northern|southern|hemisphere|africa|america|australia|hot|cold|between|lies|identify|mark|outline|map|world)/i;
+  return geo.test(body)||body.split(/\s+/).length>=4;
 }
 
 function isLikelyAnswer(line){
@@ -10516,13 +10589,27 @@ function parseQA(text,lang){
   var lines=extractLines(cleaned);
   var qs=[],answers={},inAns=false,seenQ={},seenA={};
 
+  // Normalize lines that start with OCR-mangled letters into a) b) c) d)
+  lines=lines.map(function(line){
+    line=line
+      .replace(/^[2zZ]\s*[\)\]\.\:\-]\s*/,'b) ')
+      .replace(/^[cC]\s*[\)\]\.\:\-]\s*/,'c) ')
+      .replace(/^[oO0]\s*[\)\]\.\:\-]\s*/,'d) ')
+      .replace(/^[aA]\s*[\)\]\.\:\-]\s*/,'a) ')
+      .replace(/^[dD]\s*[\)\]\.\:\-]\s*/,'d) ')
+      .replace(/^[\u0D00-\u0D7F\W]*([a-d])\)\s*/i,'$1) ');
+    return line;
+  });
+
   lines.forEach(function(line){
     if(/^(ans\.?|answers?|answer\s*key)\b/i.test(line)){inAns=true;return;}
     var m=line.match(/^([a-d])\)\s*(.+)$/i);
     if(!m)return;
     var letter=m[1].toLowerCase();
     var body=m[2].trim().replace(/[.)]+$/,'').trim();
-    if(!body)return;
+    // strip leftover Malayalam fragments that survived
+    body=body.replace(/[\u0D00-\u0D7F]+/g,' ').replace(/\s+/g,' ').trim();
+    if(!body||body.length<3)return;
 
     if(isLikelyQuestion(line)&&!seenQ[letter]){
       qs.push({letter:letter,text:body,raw:line});
@@ -10533,8 +10620,8 @@ function parseQA(text,lang){
     }
   });
 
-  // Known English place names fallback
-  if(Object.keys(answers).length<qs.length){
+  // Known answers fallback from full cleaned text
+  if(Object.keys(answers).length<Math.max(qs.length,1)){
     var re=/([a-d])\)\s*(Savanna|Taiga|Atacama|Downs|Prairie|Steppe|Pampas|Veldt|Sahara|Gobi|Thar|Kalahari|Mediterranean)[^\w]*/gi;
     var am;
     while((am=re.exec(cleaned))!==null){
@@ -10547,7 +10634,7 @@ function parseQA(text,lang){
   var ansIdx=cleaned.search(/\bAns\.?\b/i);
   if(ansIdx>=0){
     var tail=cleaned.slice(ansIdx);
-    var re2=/([a-d])\)\s*([A-Za-z\u0D00-\u0D7F][A-Za-z\u0D00-\u0D7F\s\-]{1,40})/g;
+    var re2=/([a-d])\)\s*([A-Za-z][A-Za-z\s\-]{1,40})/g;
     var am2;
     while((am2=re2.exec(tail))!==null){
       var L=am2[1].toLowerCase();
@@ -10556,29 +10643,34 @@ function parseQA(text,lang){
     }
   }
 
+  // If we have questions but missing answers, still return them with placeholder so user can fill
   var result=qs.map(function(q){
-    var answer=answers[q.letter]||null;
+    var answer=answers[q.letter]||'';
     return {
       q:q.text,
-      answer:answer||'(missing)',
+      answer:answer,
       x:null,y:null,
       letter:q.letter,
       uncertain:!answer||q.text.length<18
     };
-  }).filter(function(item){return item.answer&&item.answer!=='(missing)';});
+  });
+
+  // Keep items that at least have a question; empty answer is editable
+  result=result.filter(function(item){return item.q&&item.q.length>8;});
 
   if(!result.length){
+    // last-resort loose extraction
     var looseQ={},looseA={};
     lines.forEach(function(line){
       var m=line.match(/^([a-d])\)\s*(.+)$/i);
       if(!m)return;
-      var letter=m[1].toLowerCase(),body=m[2].trim();
-      if(body.length>22&&!looseQ[letter])looseQ[letter]=body;
+      var letter=m[1].toLowerCase(),body=m[2].trim().replace(/[\u0D00-\u0D7F]+/g,' ').replace(/\s+/g,' ').trim();
+      if(body.length>18&&!looseQ[letter])looseQ[letter]=body;
       else if(body.length>=2&&body.length<=45&&!looseA[letter])looseA[letter]=body;
     });
     result=Object.keys(looseQ).sort().map(function(L){
-      return {q:looseQ[L],answer:looseA[L]||'(edit me)',x:null,y:null,letter:L,uncertain:!looseA[L]};
-    }).filter(function(item){return item.answer;});
+      return {q:looseQ[L],answer:looseA[L]||'',x:null,y:null,letter:L,uncertain:!looseA[L]};
+    });
   }
   return result;
 }
@@ -10594,28 +10686,30 @@ function renderMatchedList(matches){
   matches.forEach(function(m,i){
     var row=document.createElement('div');
     row.className='mapmaster-q';
-    row.style.flexDirection='column';
-    row.style.alignItems='stretch';
-    row.style.gap='6px';
     var qLabel=document.createElement('label');
-    qLabel.style.fontSize='12px';qLabel.style.color='var(--muted)';
-    qLabel.textContent='Question '+(m.letter||(i+1)).toUpperCase()+(m.uncertain?' ⚠ low confidence':'');
-    var qInput=document.createElement('input');
-    qInput.type='text';qInput.value=m.q;qInput.style.width='100%';qInput.style.padding='8px 10px';qInput.style.borderRadius='10px';qInput.style.border='1px solid var(--line,rgba(234,146,83,.25))';qInput.style.background='var(--card,rgba(255,255,255,.04))';qInput.style.color='var(--text,inherit)';
+    qLabel.textContent='Question '+(m.letter||String.fromCharCode(97+i)).toUpperCase()+(m.uncertain?'  ·  low confidence':'');
+    var qInput=document.createElement('textarea');
+    qInput.rows=2;
+    qInput.value=m.q||'';
     qInput.dataset.idx=i;qInput.dataset.field='q';
+    qInput.placeholder='Question text';
     var aLabel=document.createElement('label');
-    aLabel.style.fontSize='12px';aLabel.style.color='var(--muted)';
     aLabel.textContent='Answer / place name';
     var aInput=document.createElement('input');
-    aInput.type='text';aInput.value=m.answer;aInput.style.width='100%';aInput.style.padding='8px 10px';aInput.style.borderRadius='10px';aInput.style.border='1px solid var(--line,rgba(234,146,83,.25))';aInput.style.background='var(--card,rgba(255,255,255,.04))';aInput.style.color='var(--text,inherit)';
+    aInput.type='text';
+    aInput.value=m.answer||'';
     aInput.dataset.idx=i;aInput.dataset.field='answer';
+    aInput.placeholder='e.g. Savanna, Taiga, Atacama, Downs';
+    var actions=document.createElement('div');
+    actions.className='mm-pair-actions';
     var del=document.createElement('button');
-    del.type='button';del.className='btn btn-outline';del.textContent='Remove';del.style.alignSelf='flex-start';del.style.minHeight='32px';
+    del.type='button';del.className='btn btn-outline';del.textContent='Remove';
     del.addEventListener('click',function(){
       pendingMatches.splice(i,1);
       renderMatchedList(pendingMatches);
     });
-    row.append(qLabel,qInput,aLabel,aInput,del);
+    actions.appendChild(del);
+    row.append(qLabel,qInput,aLabel,aInput,actions);
     box.appendChild(row);
   });
   $('mmReviewPanel').style.display='block';
@@ -10624,7 +10718,7 @@ function renderMatchedList(matches){
 }
 
 function collectEditedMatches(){
-  var inputs=$('mmMatchedList').querySelectorAll('input[data-idx]');
+  var inputs=$('mmMatchedList').querySelectorAll('input[data-idx],textarea[data-idx]');
   var map={};
   inputs.forEach(function(inp){
     var i=+inp.dataset.idx;
