@@ -10271,101 +10271,664 @@ html body #study-tools .exam-grid{max-width:860px}
 #study-mapmaster .mapmaster-tools input[type=text]{padding:12px;border-radius:12px;border:1px solid var(--line,rgba(234,146,83,.25));background:var(--card,rgba(255,255,255,.04));color:var(--text,inherit)}
 #study-mapmaster .mapmaster-pill{display:inline-flex;padding:5px 9px;border-radius:999px;background:rgba(234,146,83,.12);color:var(--acc,#ea9253);font-size:11px;font-weight:700}
 #study-mapmaster .mapmaster-feedback{padding:12px;border-radius:12px;background:rgba(234,146,83,.09);border:1px solid rgba(234,146,83,.2);margin-top:10px}
+#study-mapmaster #mmReviewPanel{border:1px solid rgba(234,146,83,.28);border-radius:14px;padding:12px;background:rgba(234,146,83,.06)}
+#study-mapmaster #mmLangChoice{animation:mmLangIn .25s ease}
+@keyframes mmLangIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#study-mapmaster #mmLangChoice .btn{min-height:40px}
+
+#study-mapmaster #mmMatchedList .mapmaster-q{padding:12px}
+#study-mapmaster #mmProcessedPreview img{background:#0a0a0a}
+
 @media(max-width:760px){#study-mapmaster .mapmaster-layout{grid-template-columns:1fr}#study-mapmaster .mapmaster-canvas-wrap{min-height:180px}}
 </style>
 <script id="tfocus-map-master">
 (function(){
 'use strict';
-var KEY='tfocus_mapmaster_v2', $=function(id){return document.getElementById(id);};
+var KEY='tfocus_mapmaster_v4', $=function(id){return document.getElementById(id);};
 var tabs=document.querySelector('.study-tabs');if(!tabs||$('study-mapmaster'))return;
 var tab=document.createElement('button');tab.className='study-tab';tab.type='button';tab.dataset.studyTab='mapmaster';tab.setAttribute('role','tab');tab.setAttribute('aria-selected','false');tab.textContent='◎ Map Master';tabs.appendChild(tab);
 var pane=document.createElement('section');pane.className='study-pane';pane.id='study-mapmaster';
-pane.innerHTML=`<div class="study-intro"><div><span class="section-kicker">GEOGRAPHY · ACTIVE RECALL</span><h2>Map Master.</h2><p class="muted">Turn worksheet photos into map-marking exams. Your maps and question sets stay on this device.</p></div><div class="practice-icon mint-icon">◎</div></div>
-<div class="surface mapmaster-card" style="padding:16px;margin-bottom:14px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><h3 style="margin:0 0 4px">1. Upload worksheet</h3><p class="muted small" style="margin:0">Choose a clear JPG, PNG or WebP photo of the whole worksheet.</p></div><span class="mapmaster-pill">ON-DEVICE</span></div>
+pane.innerHTML=`<div class="study-intro"><div><span class="section-kicker">GEOGRAPHY · ACTIVE RECALL</span><h2>Map Master.</h2><p class="muted">Turn worksheet photos into map-marking exams. Advanced on-device OCR with language selection + heavy preprocessing. Data stays on this device.</p></div><div class="practice-icon mint-icon">◎</div></div>
+<div class="surface mapmaster-card" style="padding:16px;margin-bottom:14px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><h3 style="margin:0 0 4px">1. Upload worksheet</h3><p class="muted small" style="margin:0">Clear JPG / PNG / WebP of the full worksheet. OCR is fully on-device.</p></div><span class="mapmaster-pill">ON-DEVICE OCR v4</span></div>
 <div class="mapmaster-tools" style="margin-top:12px"><div class="mapmaster-file-row"><input id="mmFile" type="file" accept="image/png,image/jpeg,image/webp"><label class="mapmaster-file-button" for="mmFile">↑ Choose worksheet photo</label><span class="mapmaster-file-name" id="mmFileName">No file selected</span></div>
-<div class="mapmaster-actions"><button class="btn btn-primary" id="mmOCR" type="button">Read worksheet (OCR)</button><button class="btn btn-outline" id="mmClean" type="button">Clean detected labels</button><button class="btn btn-outline" id="mmCrop" type="button">Select map area</button><button class="btn btn-outline" id="mmErase" type="button">Manual clean-up</button><button class="btn btn-outline" id="mmSetup" type="button">Set answer locations</button><button class="btn btn-outline" id="mmQuiz" type="button">Start exam</button><button class="btn btn-outline" id="mmClear" type="button">Clear</button></div><p class="muted small" id="mmModeHelp">Upload a full worksheet photo, run OCR, review the extracted questions and answers, then set the correct map locations once.</p></div></div>
-<div class="mapmaster-layout"><div class="surface" style="padding:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><h3 style="margin:0">Map workspace</h3><span class="mapmaster-pill" id="mmMode">NO MAP</span></div><div class="mapmaster-canvas-wrap" id="mmCanvasWrap"><div class="mapmaster-empty" id="mmEmpty">Upload a worksheet photo to begin.</div><canvas id="mmCanvas" hidden aria-label="Interactive map workspace"></canvas></div><div class="mapmaster-status" id="mmStatus" role="status" aria-live="polite">OCR runs in your browser; language data may be downloaded the first time.</div></div>
-<div class="surface" style="padding:16px"><h3 style="margin:0 0 4px">2. Review questions &amp; answers</h3><p class="muted small">Correct OCR mistakes, then import. The answer key is used to build the marking exercise.</p><div class="mapmaster-tools"><textarea id="mmOCRText" rows="6" placeholder="OCR text appears here. You can edit it before importing." style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line,rgba(234,146,83,.25));background:var(--card,rgba(255,255,255,.04));color:var(--text,inherit)"></textarea><button class="btn btn-outline" id="mmImport" type="button">Review typed text</button><div class="mapmaster-list" id="mmReview"></div><img id="mmPreview" alt="Processed worksheet" hidden style="max-width:100%"><input id="mmQuestion" type="text" maxlength="180" placeholder="Or add a question manually"><input id="mmAnswer" type="text" maxlength="100" placeholder="Answer / place name"><button class="btn btn-primary" id="mmAdd" type="button">Add question</button></div><div class="mapmaster-list" id="mmQuestions"></div><div class="mapmaster-feedback" id="mmQuizBox" hidden><div class="muted small" id="mmProgress">QUESTION 1</div><h3 id="mmPrompt" style="margin:6px 0 12px">Type the place name, then mark it on the map.</h3><input id="mmTypedAnswer" type="text" placeholder="Type the place name" style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line,rgba(234,146,83,.25));background:var(--card,rgba(255,255,255,.04));color:var(--text,inherit)"><p class="muted small">After typing, tap the location on the map.</p><button class="btn btn-outline" id="mmNext" type="button" hidden>Next question</button><div id="mmResult" class="mapmaster-status"></div></div></div></div>`;
+<div class="mapmaster-actions">
+  <button class="btn btn-primary" id="mmOCR" type="button">Read worksheet (Advanced OCR)</button>
+  <button class="btn btn-outline" id="mmPreview" type="button">Show processed image</button>
+  <button class="btn btn-outline" id="mmClean" type="button">Clean detected labels</button>
+  <button class="btn btn-outline" id="mmCrop" type="button">Select map area</button>
+  <button class="btn btn-outline" id="mmErase" type="button">Manual clean-up</button>
+  <button class="btn btn-outline" id="mmSetup" type="button">Set answer locations</button>
+  <button class="btn btn-outline" id="mmQuiz" type="button">Start exam</button>
+  <button class="btn btn-outline" id="mmClear" type="button">Clear</button>
+</div>
+<div id="mmLangChoice" style="display:none;margin-top:14px;padding:14px;border:1px solid rgba(234,146,83,.35);border-radius:14px;background:rgba(234,146,83,.08)">
+  <strong style="display:block;margin-bottom:6px;font-size:14px">Multiple languages detected</strong>
+  <p class="muted small" style="margin:0 0 12px" id="mmLangMsg">This worksheet contains both English and Malayalam. Pick one language so OCR does not mix them.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px">
+    <button class="btn btn-primary" id="mmLangEng" type="button">English (recommended)</button>
+    <button class="btn btn-outline" id="mmLangMal" type="button">Malayalam</button>
+    <button class="btn btn-outline" id="mmLangBoth" type="button">Both (may mix)</button>
+  </div>
+</div>
+<div id="mmProcessedPreview" style="display:none;margin-top:12px;border:1px solid var(--line,rgba(234,146,83,.25));border-radius:12px;overflow:hidden;background:#111"><img id="mmProcessedImg" alt="Preprocessed OCR image" style="display:block;width:100%;max-height:220px;object-fit:contain"/><p class="muted small" style="padding:8px 12px;margin:0">Preprocessed image used for OCR. Tap button again to hide.</p></div>
+<p class="muted small" id="mmModeHelp">Upload → Advanced OCR → choose language if asked → review Q&amp;A → set locations on map.</p></div></div>
+<div class="mapmaster-layout"><div class="surface" style="padding:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><h3 style="margin:0">Map workspace</h3><span class="mapmaster-pill" id="mmMode">NO MAP</span></div><div class="mapmaster-canvas-wrap" id="mmCanvasWrap"><div class="mapmaster-empty" id="mmEmpty">Upload a worksheet photo to begin.</div><canvas id="mmCanvas" hidden aria-label="Interactive map workspace"></canvas></div><div class="mapmaster-status" id="mmStatus" role="status" aria-live="polite">OCR runs in your browser after heavy preprocessing. Language data downloads only on first use.</div></div>
+<div class="surface" style="padding:16px"><h3 style="margin:0 0 4px">2. Review questions &amp; answers</h3><p class="muted small">Edit anything wrong, delete junk, then confirm. Uncertain items are flagged.</p>
+<div id="mmReviewPanel" style="display:none;margin-bottom:14px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><strong style="font-size:14px">Matched Q&amp;A (edit before confirming)</strong><span class="mapmaster-pill" id="mmConfidencePill">REVIEW</span></div>
+  <div id="mmMatchedList" class="mapmaster-list"></div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+    <button class="btn btn-primary" id="mmConfirmImport" type="button">Confirm &amp; import</button>
+    <button class="btn btn-outline" id="mmReparse" type="button">Re-parse text</button>
+  </div>
+</div>
+<div class="mapmaster-tools"><textarea id="mmOCRText" rows="7" placeholder="Raw OCR text appears here. You can edit it, then re-parse or import." style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line,rgba(234,146,83,.25));background:var(--card,rgba(255,255,255,.04));color:var(--text,inherit)"></textarea>
+<button class="btn btn-outline" id="mmImport" type="button">Import from text (legacy)</button>
+<input id="mmQuestion" type="text" maxlength="220" placeholder="Or add a question manually">
+<input id="mmAnswer" type="text" maxlength="100" placeholder="Answer / place name">
+<button class="btn btn-primary" id="mmAdd" type="button">Add question</button></div>
+<div class="mapmaster-list" id="mmQuestions"></div>
+<div class="mapmaster-feedback" id="mmQuizBox" hidden><div class="muted small" id="mmProgress">QUESTION 1</div><h3 id="mmPrompt" style="margin:6px 0 12px">Type the place name, then mark it on the map.</h3><input id="mmTypedAnswer" type="text" placeholder="Type the place name" style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line,rgba(234,146,83,.25));background:var(--card,rgba(255,255,255,.04));color:var(--text,inherit)"><p class="muted small">After typing, tap the location on the map.</p><button class="btn btn-outline" id="mmNext" type="button" hidden>Next question</button><div id="mmResult" class="mapmaster-status"></div></div></div></div>`;
 pane.style.marginTop='8px';tabs.parentNode.insertBefore(pane,tabs.nextSibling);
-var canvas=$('mmCanvas'),ctx=canvas.getContext('2d'),img=new Image(),mapData=null,cleanData=null,questions=[],mode='view',pendingIndex=-1,quizIndex=0,score=0,answered=false,eraseDown=false,lastPoint=null,ocrWords=[],cropStart=null,cropCurrent=null;
+
+var canvas=$('mmCanvas'),ctx=canvas.getContext('2d'),img=new Image(),mapData=null,cleanData=null,processedData=null,questions=[],mode='view',pendingIndex=-1,quizIndex=0,score=0,answered=false,eraseDown=false,lastPoint=null,ocrWords=[],cropStart=null,cropCurrent=null,pendingMatches=[],chosenLang='eng',pendingOcrLangs=null;
+
 function status(t){$('mmStatus').textContent=t;}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({map:mapData,clean:cleanData,questions:questions}));status('Saved on this device.');}catch(e){status('Storage is full. Use a smaller/cropped worksheet photo.');}}
 function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){mapData=d.map||null;cleanData=d.clean||null;questions=Array.isArray(d.questions)?d.questions:[];}}catch(e){}}
-function setMode(m){mode=m;$('mmMode').textContent=({erase:'MANUAL CLEAN-UP',crop:'SELECT MAP AREA',setup:'SET ANSWER LOCATIONS',quiz:'EXAM',view:'MAP READY'})[m]||m;$('mmModeHelp').textContent=({erase:'Paint over unwanted marks with white. Use this only where the paper background is white.',crop:'Drag a rectangle around the map only. Leave the worksheet heading and answer key outside the selection.',setup:'Tap the correct location for the question selected below.',quiz:'Type the place name, then tap the correct location on the map.',view:'Run OCR, review the extracted text, import questions and set answer locations.'})[m];draw();}
+function setMode(m){mode=m;$('mmMode').textContent=({erase:'MANUAL CLEAN-UP',crop:'SELECT MAP AREA',setup:'SET ANSWER LOCATIONS',quiz:'EXAM',view:'MAP READY'})[m]||m;$('mmModeHelp').textContent=({erase:'Paint over unwanted marks with white. Best on white paper.',crop:'Drag a rectangle around the map only.',setup:'Tap the correct location for the selected question.',quiz:'Type the place name, then tap the correct location.',view:'Run Advanced OCR, choose language if asked, review Q&A, set locations.'})[m];draw();}
 function draw(){if(!img.src||!img.naturalWidth)return;var max=1500,sc=Math.min(1,max/img.naturalWidth,max/img.naturalHeight);canvas.width=Math.round(img.naturalWidth*sc);canvas.height=Math.round(img.naturalHeight*sc);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
-if(mode==='crop'&&cropStart&&cropCurrent){ctx.save();ctx.strokeStyle='#ea9253';ctx.lineWidth=3;ctx.setLineDash([8,5]);ctx.strokeRect(cropStart.x*canvas.width,cropStart.y*canvas.height,(cropCurrent.x-cropStart.x)*canvas.width,(cropCurrent.y-cropStart.y)*canvas.height);ctx.fillStyle='rgba(234,146,83,.12)';ctx.fillRect(cropStart.x*canvas.width,cropStart.y*canvas.height,(cropCurrent.x-cropStart.x)*canvas.width,(cropCurrent.y-cropStart.y)*canvas.height);ctx.restore();}if(mode==='setup'){questions.forEach(function(q,i){if(q.x!=null){ctx.fillStyle='#ea9253';ctx.beginPath();ctx.arc(q.x*canvas.width,q.y*canvas.height,7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#21150e';ctx.font='bold 12px sans-serif';ctx.fillText(String(i+1),q.x*canvas.width+9,q.y*canvas.height-8);}});}
+if(mode==='crop'&&cropStart&&cropCurrent){ctx.save();ctx.strokeStyle='#ea9253';ctx.lineWidth=3;ctx.setLineDash([8,5]);ctx.strokeRect(cropStart.x*canvas.width,cropStart.y*canvas.height,(cropCurrent.x-cropStart.x)*canvas.width,(cropCurrent.y-cropStart.y)*canvas.height);ctx.fillStyle='rgba(234,146,83,.12)';ctx.fillRect(cropStart.x*canvas.width,cropStart.y*canvas.height,(cropCurrent.x-cropStart.x)*canvas.width,(cropCurrent.y-cropStart.y)*canvas.height);ctx.restore();}
+if(mode==='setup'){questions.forEach(function(q,i){if(q.x!=null){ctx.fillStyle='#ea9253';ctx.beginPath();ctx.arc(q.x*canvas.width,q.y*canvas.height,7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#21150e';ctx.font='bold 12px sans-serif';ctx.fillText(String(i+1),q.x*canvas.width+9,q.y*canvas.height-8);}});}
 if(mode==='quiz'&&answered&&questions[quizIndex]&&questions[quizIndex].x!=null){var q=questions[quizIndex];ctx.strokeStyle='#24b47e';ctx.lineWidth=3;ctx.beginPath();ctx.arc(q.x*canvas.width,q.y*canvas.height,13,0,Math.PI*2);ctx.stroke();}}
 function showMap(){var data=cleanData||mapData;if(!data)return;img.onload=function(){canvas.hidden=false;$('mmEmpty').hidden=true;draw();};img.src=data;}
-function render(){var box=$('mmQuestions');box.innerHTML='';if(!questions.length){box.innerHTML='<p class="muted small">No questions imported yet.</p>';return;}questions.forEach(function(q,i){var row=document.createElement('div');row.className='mapmaster-q';var info=document.createElement('div'),strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=(i+1)+'. '+q.q;small.textContent=q.answer+(q.x==null?' · location needs setting':' · location set');info.append(strong,small);var b=document.createElement('button');b.type='button';b.className='btn btn-outline';b.textContent=q.x==null?'Set location':'Edit';b.addEventListener('click',function(){pendingIndex=i;setMode('setup');status('Tap the map to set: '+q.answer);});row.append(info,b);box.appendChild(row);});}
+function render(){var box=$('mmQuestions');box.innerHTML='';if(!questions.length){box.innerHTML='<p class="muted small">No questions imported yet.</p>';return;}questions.forEach(function(q,i){var row=document.createElement('div');row.className='mapmaster-q';var info=document.createElement('div'),strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=(i+1)+'. '+q.q;small.textContent=q.answer+(q.x==null?' · location needs setting':' · location set')+(q.uncertain?' · ⚠ uncertain OCR':'');info.append(strong,small);var b=document.createElement('button');b.type='button';b.className='btn btn-outline';b.textContent=q.x==null?'Set location':'Edit';b.addEventListener('click',function(){pendingIndex=i;setMode('setup');status('Tap the map to set: '+q.answer);});row.append(info,b);box.appendChild(row);});}
+
+/* ========== HEAVY IMAGE PREPROCESSING ========== */
+function preprocessImage(dataUrl){
+  return new Promise(function(resolve,reject){
+    var im=new Image();
+    im.onload=function(){
+      try{
+        var maxSide=2000;
+        var sc=Math.min(1,maxSide/Math.max(im.width,im.height));
+        var w=Math.round(im.width*sc),h=Math.round(im.height*sc);
+        var c=document.createElement('canvas');c.width=w;c.height=h;
+        var x=c.getContext('2d',{willReadFrequently:true});
+        x.drawImage(im,0,0,w,h);
+
+        var imgData=x.getImageData(0,0,w,h);
+        var d=imgData.data;
+        var len=d.length;
+
+        // 1. Grayscale
+        for(var i=0;i<len;i+=4){
+          var g=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+          d[i]=d[i+1]=d[i+2]=g;
+        }
+
+        // 2. Contrast stretch
+        var min=255,max=0;
+        for(var i=0;i<len;i+=4){var v=d[i];if(v<min)min=v;if(v>max)max=v;}
+        var range=max-min||1;
+        for(var i=0;i<len;i+=4){
+          var v=Math.round(((d[i]-min)/range)*255);
+          d[i]=d[i+1]=d[i+2]=v;
+        }
+
+        // 3. Light denoise (3x3 median-ish approximation)
+        var copy=new Uint8ClampedArray(d);
+        for(var y=1;y<h-1;y++){
+          for(var xx=1;xx<w-1;xx++){
+            var vals=[];
+            for(var ky=-1;ky<=1;ky++)for(var kx=-1;kx<=1;kx++)vals.push(copy[((y+ky)*w+(xx+kx))*4]);
+            vals.sort(function(a,b){return a-b;});
+            var med=vals[4];
+            var idx=(y*w+xx)*4;
+            d[idx]=d[idx+1]=d[idx+2]=med;
+          }
+        }
+
+        // 4. Unsharp mask
+        copy=new Uint8ClampedArray(d);
+        var k=[0,-1,0,-1,5,-1,0,-1,0];
+        for(var y=1;y<h-1;y++){
+          for(var xx=1;xx<w-1;xx++){
+            var sum=0;
+            for(var ky=-1;ky<=1;ky++)for(var kx=-1;kx<=1;kx++)sum+=copy[((y+ky)*w+(xx+kx))*4]*k[(ky+1)*3+(kx+1)];
+            var sv=Math.max(0,Math.min(255,sum));
+            var idx=(y*w+xx)*4;
+            d[idx]=d[idx+1]=d[idx+2]=sv;
+          }
+        }
+
+        // 5. Adaptive threshold (block)
+        var block=18;
+        var thresh=new Uint8ClampedArray(len);
+        for(var by=0;by<h;by+=block){
+          for(var bx=0;bx<w;bx+=block){
+            var sum=0,cnt=0;
+            for(var yy=by;yy<Math.min(by+block,h);yy++){
+              for(var xx=bx;xx<Math.min(bx+block,w);xx++){
+                sum+=d[(yy*w+xx)*4];cnt++;
+              }
+            }
+            var mean=sum/cnt;
+            var t=mean-15;
+            for(var yy=by;yy<Math.min(by+block,h);yy++){
+              for(var xx=bx;xx<Math.min(bx+block,w);xx++){
+                var idx=(yy*w+xx)*4;
+                var v=d[idx]<t?0:255;
+                thresh[idx]=thresh[idx+1]=thresh[idx+2]=v;
+                thresh[idx+3]=255;
+              }
+            }
+          }
+        }
+        for(var i=0;i<len;i++)d[i]=thresh[i];
+
+        x.putImageData(imgData,0,0);
+        resolve(c.toDataURL('image/png'));
+      }catch(err){reject(err);}
+    };
+    im.onerror=function(){reject(new Error('Could not load image for preprocessing.'));};
+    im.src=dataUrl;
+  });
+}
+
+/* ========== LANGUAGE DETECTION ========== */
+function detectLanguages(text){
+  if(!text)return {eng:false,mal:false,other:false,scores:{eng:0,mal:0}};
+  var engChars=0,malChars=0,total=0;
+  for(var i=0;i<text.length;i++){
+    var code=text.charCodeAt(i);
+    if(code>=0x0D00&&code<=0x0D7F){malChars++;total++;}
+    else if((code>=65&&code<=90)||(code>=97&&code<=122)){engChars++;total++;}
+  }
+  var engScore=total?engChars/total:0;
+  var malScore=total?malChars/total:0;
+  return {
+    eng:engScore>0.08||engChars>40,
+    mal:malScore>0.04||malChars>25,
+    other:false,
+    scores:{eng:engScore,mal:malScore,engChars:engChars,malChars:malChars}
+  };
+}
+
+function countLangLabel(langs){
+  var n=0;
+  if(langs.eng)n++;
+  if(langs.mal)n++;
+  return n;
+}
+
+/* ========== TEXT CLEANING & PARSING (stronger) ========== */
+function cleanOCRText(raw,lang){
+  if(!raw)return '';
+  var t=raw;
+  if(lang==='eng'){
+    // Keep only Latin + digits + common punctuation + degree
+    t=t.replace(/[^\x00-\x7F\u00B0\u00BD\u00BC\u00BE]/g,' ');
+  }else if(lang==='mal'){
+    // Keep Malayalam + basic Latin for letters a) b) etc.
+    t=t.replace(/[^\u0D00-\u0D7F\x00-\x7F\u00B0]/g,' ');
+  }
+  t=t
+    .replace(/[|\\\/_{}«»„“”‘’]/g,' ')
+    .replace(/\s+/g,' ')
+    .replace(/(\d)\s*[°oO]\s*/g,'$1° ')
+    .replace(/\b([a-dA-D])\s*[\)\]\.\:\-]\s*/g,function(_,l){return l.toLowerCase()+') ';})
+    .replace(/\bS\s*avanna\b/gi,'Savanna')
+    .replace(/\bT\s*aiga\b/gi,'Taiga')
+    .replace(/\bAtac\s*ama\b/gi,'Atacama')
+    .replace(/\bD[o0]wns?\b/gi,'Downs')
+    .replace(/\bSavann\s*a\b/gi,'Savanna')
+    .replace(/\bPrair\s*ie\b/gi,'Prairie')
+    .replace(/\bSteppe\b/gi,'Steppe')
+    .trim();
+  return t;
+}
+
+function extractLines(text){
+  return text.split(/\r?\n/).map(function(l){return l.trim().replace(/\s+/g,' ');}).filter(function(l){return l.length>1;});
+}
+
+function isLikelyQuestion(line){
+  if(!/^[a-d]\)\s*.{12,}/i.test(line))return false;
+  var body=line.replace(/^[a-d]\)\s*/i,'').toLowerCase();
+  if(/^(savanna|taiga|atacama|downs|prairie|steppe|pampas|veldt|desert|grassland|sahara|gobi|thar)\s*$/i.test(body))return false;
+  if(body.length<16)return false;
+  var geo=/(grassland|desert|climatic|region|tropical|temperate|northern|southern|hemisphere|africa|america|australia|hot|cold|between|lies|identify|mark|outline|map)/i;
+  return geo.test(body)||body.split(/\s+/).length>=5;
+}
+
+function isLikelyAnswer(line){
+  var m=line.match(/^[a-d]\)\s*(.+)$/i);
+  if(!m)return false;
+  var body=m[1].trim();
+  if(body.length<2||body.length>48)return false;
+  return !isLikelyQuestion(line);
+}
+
+function parseQA(text,lang){
+  lang=lang||chosenLang||'eng';
+  var cleaned=cleanOCRText(text,lang);
+  var lines=extractLines(cleaned);
+  var qs=[],answers={},inAns=false,seenQ={},seenA={};
+
+  lines.forEach(function(line){
+    if(/^(ans\.?|answers?|answer\s*key)\b/i.test(line)){inAns=true;return;}
+    var m=line.match(/^([a-d])\)\s*(.+)$/i);
+    if(!m)return;
+    var letter=m[1].toLowerCase();
+    var body=m[2].trim().replace(/[.)]+$/,'').trim();
+    if(!body)return;
+
+    if(isLikelyQuestion(line)&&!seenQ[letter]){
+      qs.push({letter:letter,text:body,raw:line});
+      seenQ[letter]=true;
+    }else if((isLikelyAnswer(line)||inAns)&&!seenA[letter]){
+      answers[letter]=body;
+      seenA[letter]=true;
+    }
+  });
+
+  // Known English place names fallback
+  if(Object.keys(answers).length<qs.length){
+    var re=/([a-d])\)\s*(Savanna|Taiga|Atacama|Downs|Prairie|Steppe|Pampas|Veldt|Sahara|Gobi|Thar|Kalahari|Mediterranean)[^\w]*/gi;
+    var am;
+    while((am=re.exec(cleaned))!==null){
+      var L=am[1].toLowerCase();
+      if(!answers[L])answers[L]=am[2];
+    }
+  }
+
+  // Ans. block
+  var ansIdx=cleaned.search(/\bAns\.?\b/i);
+  if(ansIdx>=0){
+    var tail=cleaned.slice(ansIdx);
+    var re2=/([a-d])\)\s*([A-Za-z\u0D00-\u0D7F][A-Za-z\u0D00-\u0D7F\s\-]{1,40})/g;
+    var am2;
+    while((am2=re2.exec(tail))!==null){
+      var L=am2[1].toLowerCase();
+      var v=am2[2].trim().replace(/[.)]+$/,'').trim();
+      if(v&&!answers[L]&&v.length<45)answers[L]=v;
+    }
+  }
+
+  var result=qs.map(function(q){
+    var answer=answers[q.letter]||null;
+    return {
+      q:q.text,
+      answer:answer||'(missing)',
+      x:null,y:null,
+      letter:q.letter,
+      uncertain:!answer||q.text.length<18
+    };
+  }).filter(function(item){return item.answer&&item.answer!=='(missing)';});
+
+  if(!result.length){
+    var looseQ={},looseA={};
+    lines.forEach(function(line){
+      var m=line.match(/^([a-d])\)\s*(.+)$/i);
+      if(!m)return;
+      var letter=m[1].toLowerCase(),body=m[2].trim();
+      if(body.length>22&&!looseQ[letter])looseQ[letter]=body;
+      else if(body.length>=2&&body.length<=45&&!looseA[letter])looseA[letter]=body;
+    });
+    result=Object.keys(looseQ).sort().map(function(L){
+      return {q:looseQ[L],answer:looseA[L]||'(edit me)',x:null,y:null,letter:L,uncertain:!looseA[L]};
+    }).filter(function(item){return item.answer;});
+  }
+  return result;
+}
+
+function renderMatchedList(matches){
+  var box=$('mmMatchedList');
+  box.innerHTML='';
+  if(!matches||!matches.length){
+    box.innerHTML='<p class="muted small">No confident Q&A pairs detected. Edit the raw text and re-parse, or add questions manually.</p>';
+    $('mmReviewPanel').style.display='block';
+    return;
+  }
+  matches.forEach(function(m,i){
+    var row=document.createElement('div');
+    row.className='mapmaster-q';
+    row.style.flexDirection='column';
+    row.style.alignItems='stretch';
+    row.style.gap='6px';
+    var qLabel=document.createElement('label');
+    qLabel.style.fontSize='12px';qLabel.style.color='var(--muted)';
+    qLabel.textContent='Question '+(m.letter||(i+1)).toUpperCase()+(m.uncertain?' ⚠ low confidence':'');
+    var qInput=document.createElement('input');
+    qInput.type='text';qInput.value=m.q;qInput.style.width='100%';qInput.style.padding='8px 10px';qInput.style.borderRadius='10px';qInput.style.border='1px solid var(--line,rgba(234,146,83,.25))';qInput.style.background='var(--card,rgba(255,255,255,.04))';qInput.style.color='var(--text,inherit)';
+    qInput.dataset.idx=i;qInput.dataset.field='q';
+    var aLabel=document.createElement('label');
+    aLabel.style.fontSize='12px';aLabel.style.color='var(--muted)';
+    aLabel.textContent='Answer / place name';
+    var aInput=document.createElement('input');
+    aInput.type='text';aInput.value=m.answer;aInput.style.width='100%';aInput.style.padding='8px 10px';aInput.style.borderRadius='10px';aInput.style.border='1px solid var(--line,rgba(234,146,83,.25))';aInput.style.background='var(--card,rgba(255,255,255,.04))';aInput.style.color='var(--text,inherit)';
+    aInput.dataset.idx=i;aInput.dataset.field='answer';
+    var del=document.createElement('button');
+    del.type='button';del.className='btn btn-outline';del.textContent='Remove';del.style.alignSelf='flex-start';del.style.minHeight='32px';
+    del.addEventListener('click',function(){
+      pendingMatches.splice(i,1);
+      renderMatchedList(pendingMatches);
+    });
+    row.append(qLabel,qInput,aLabel,aInput,del);
+    box.appendChild(row);
+  });
+  $('mmReviewPanel').style.display='block';
+  var uncertainCount=matches.filter(function(m){return m.uncertain;}).length;
+  $('mmConfidencePill').textContent=uncertainCount?(uncertainCount+' uncertain'):'LOOKS GOOD';
+}
+
+function collectEditedMatches(){
+  var inputs=$('mmMatchedList').querySelectorAll('input[data-idx]');
+  var map={};
+  inputs.forEach(function(inp){
+    var i=+inp.dataset.idx;
+    if(!map[i])map[i]={};
+    map[i][inp.dataset.field]=inp.value.trim();
+  });
+  return Object.keys(map).map(function(k){
+    var m=map[k];
+    return {q:m.q||'',answer:m.answer||'',x:null,y:null,uncertain:false};
+  }).filter(function(m){return m.q&&m.answer;});
+}
+
+/* ========== TESSERACT HELPERS ========== */
+function loadTesseract(){
+  return new Promise(function(resolve,reject){
+    if(window.Tesseract)return resolve();
+    var sc=document.createElement('script');
+    sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    sc.onload=resolve;
+    sc.onerror=function(){reject(new Error('Could not load OCR engine. Check internet.'));};
+    document.head.appendChild(sc);
+  });
+}
+
+async function runTesseractOn(imageDataUrl,langCode){
+  await loadTesseract();
+  var worker=await window.Tesseract.createWorker(langCode,1,{
+    logger:function(m){
+      if(m.status==='recognizing text')status('Reading ('+langCode+')… '+Math.round((m.progress||0)*100)+'%');
+    }
+  });
+  try{
+    var whitelist=langCode==='mal'
+      ? null
+      : "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789().,:;°'\"-–—/ ";
+    var params={tessedit_pageseg_mode:'6'};
+    if(whitelist)params.tessedit_char_whitelist=whitelist;
+    await worker.setParameters(params);
+    var result=await worker.recognize(imageDataUrl);
+    return result.data;
+  }finally{
+    await worker.terminate();
+  }
+}
+
+/* ========== MAIN OCR FLOW ========== */
+async function finishOCRWithLang(lang){
+  chosenLang=lang;
+  $('mmLangChoice').style.display='none';
+  var btn=$('mmOCR');
+  btn.disabled=true;
+  try{
+    status('Running OCR with '+ (lang==='eng'?'English':lang==='mal'?'Malayalam':'English+Malayalam') +'…');
+    var langCode=lang==='both'?'eng+mal':lang;
+    var data=await runTesseractOn(processedData,langCode);
+    var raw=(data.text||'').trim();
+    $('mmOCRText').value=raw;
+    ocrWords=(data.words||[]).filter(function(w){return w.confidence>38;});
+
+    // Clean according to chosen language
+    var cleaned=cleanOCRText(raw,lang==='both'?'eng':lang);
+    if(lang==='eng'||lang==='both'){
+      // Extra pass: force English-only cleaning for questions
+      cleaned=cleanOCRText(raw,'eng');
+    }
+    $('mmOCRText').value=cleaned||raw;
+
+    status('Parsing questions and answers…');
+    var matches=parseQA(cleaned||raw,lang==='both'?'eng':lang);
+    pendingMatches=matches;
+    renderMatchedList(matches);
+    if(matches.length){
+      status('Found '+matches.length+' Q&A pair(s) using '+langCode+'. Review → Confirm & import.');
+    }else{
+      status('No confident pairs. Edit the text, hit Re-parse, or add questions manually.');
+    }
+  }catch(err){
+    console.error('[TFOCUS Map Master OCR]',err);
+    status('OCR failed: '+(err&&err.message?err.message:'unknown')+'. You can still type questions manually.');
+  }finally{
+    btn.disabled=false;
+  }
+}
+
+async function runOCR(){
+  if(!mapData)return status('Upload a worksheet photo first.');
+  var btn=$('mmOCR');
+  btn.disabled=true;
+  $('mmLangChoice').style.display='none';
+  status('Preprocessing image (denoise + contrast + adaptive threshold + sharpen)…');
+  try{
+    processedData=await preprocessImage(mapData);
+    $('mmProcessedImg').src=processedData;
+
+    // First pass: detect languages with eng+mal
+    status('Detecting languages…');
+    var probe=await runTesseractOn(processedData,'eng+mal');
+    var probeText=(probe.text||'');
+    var langs=detectLanguages(probeText);
+    var multi=countLangLabel(langs)>=2;
+
+    if(multi){
+      // Ask user to choose
+      pendingOcrLangs=langs;
+      var msg='Detected English'+(langs.eng?' ✓':'')+' and Malayalam'+(langs.mal?' ✓':'')+'. Pick one so OCR does not mix scripts.';
+      $('mmLangMsg').textContent=msg;
+      $('mmLangChoice').style.display='block';
+      status('Multiple languages found. Choose one below.');
+      btn.disabled=false;
+      // Store the probe text temporarily so user can still see something
+      $('mmOCRText').value=probeText;
+      return;
+    }
+
+    // Single language — go straight to final OCR with the dominant one
+    var autoLang=langs.mal&&!langs.eng?'mal':'eng';
+    await finishOCRWithLang(autoLang);
+  }catch(err){
+    console.error('[TFOCUS Map Master OCR]',err);
+    status('OCR failed: '+(err&&err.message?err.message:'unknown')+'. Try again or type questions manually.');
+    btn.disabled=false;
+  }
+}
+
+$('mmOCR').addEventListener('click',runOCR);
+$('mmLangEng').addEventListener('click',function(){finishOCRWithLang('eng');});
+$('mmLangMal').addEventListener('click',function(){finishOCRWithLang('mal');});
+$('mmLangBoth').addEventListener('click',function(){finishOCRWithLang('both');});
+
+$('mmPreview').addEventListener('click',function(){
+  var box=$('mmProcessedPreview');
+  if(!processedData){status('Run Advanced OCR first to generate a processed image.');return;}
+  box.style.display=box.style.display==='none'?'block':'none';
+});
+$('mmReparse').addEventListener('click',function(){
+  var matches=parseQA($('mmOCRText').value,chosenLang);
+  pendingMatches=matches;
+  renderMatchedList(matches);
+  status(matches.length?'Re-parsed: '+matches.length+' pair(s).':'Still no confident pairs. Edit further or add manually.');
+});
+$('mmConfirmImport').addEventListener('click',function(){
+  var final=collectEditedMatches();
+  if(!final.length){status('No valid Q&A pairs to import.');return;}
+  questions=final;save();render();
+  $('mmReviewPanel').style.display='none';
+  status('Imported '+final.length+' question(s). Now set answer locations on the map.');
+});
+$('mmImport').addEventListener('click',function(){
+  var found=parseQA($('mmOCRText').value,chosenLang);
+  if(!found.length){status('Could not match Q&A. Edit the text or add manually.');return;}
+  questions=found;save();render();
+  status('Imported '+found.length+' question(s). Set locations next.');
+});
+
+$('mmClean').addEventListener('click',function(){
+  if(!mapData)return status('Upload a worksheet photo first.');
+  if(!ocrWords.length)return status('Run OCR first.');
+  var c=document.createElement('canvas'),im=new Image();
+  im.onload=function(){
+    c.width=im.width;c.height=im.height;
+    var x=c.getContext('2d');x.drawImage(im,0,0);
+    ocrWords.forEach(function(w){
+      var pad=3;
+      x.fillStyle='#fff';
+      x.fillRect(Math.max(0,w.bbox.x0-pad),Math.max(0,w.bbox.y0-pad),w.bbox.x1-w.bbox.x0+pad*2,w.bbox.y1-w.bbox.y0+pad*2);
+    });
+    cleanData=c.toDataURL('image/jpeg',.9);showMap();save();
+    status('Covered detected text boxes with white.');
+  };
+  im.src=mapData;
+});
+$('mmCrop').addEventListener('click',function(){
+  if(!mapData)return status('Upload a worksheet photo first.');
+  if(cleanData){mapData=cleanData;cleanData=null;}
+  showMap();setMode('crop');
+  status('Drag a rectangle around just the map.');
+});
+$('mmErase').addEventListener('click',function(){
+  if(!mapData)return status('Upload a worksheet photo first.');
+  if(!cleanData)cleanData=mapData;
+  showMap();setMode('erase');
+  status('Paint over remaining markings.');
+});
+$('mmSetup').addEventListener('click',function(){
+  if(!questions.length)return status('Import questions first.');
+  var i=questions.findIndex(function(q){return q.x==null;});
+  if(i<0)i=0;
+  pendingIndex=i;setMode('setup');
+  status('Tap the correct map location for: '+questions[i].answer);
+});
+$('mmAdd').addEventListener('click',function(){
+  var q=$('mmQuestion').value.trim(),a=$('mmAnswer').value.trim();
+  if(!q||!a)return status('Enter both a question and place name.');
+  questions.push({q:q,answer:a,x:null,y:null});
+  $('mmQuestion').value='';$('mmAnswer').value='';
+  save();render();
+  pendingIndex=questions.length-1;setMode('setup');
+  status('Tap the correct map location for: '+a);
+});
+
+function start(){
+  if(!questions.length)return status('Import or add questions first.');
+  var missing=questions.findIndex(function(q){return q.x==null||q.y==null;});
+  if(missing>=0){pendingIndex=missing;setMode('setup');return status('Set location for "'+questions[missing].answer+'" first.');}
+  quizIndex=0;score=0;answered=false;
+  $('mmQuizBox').hidden=false;$('mmNext').hidden=true;$('mmNext').textContent='Next question';
+  $('mmTypedAnswer').value='';setMode('quiz');ask();
+}
+function ask(){
+  $('mmProgress').textContent='QUESTION '+(quizIndex+1)+' / '+questions.length;
+  $('mmPrompt').textContent=questions[quizIndex].q;
+  $('mmTypedAnswer').value='';$('mmTypedAnswer').disabled=false;
+  $('mmResult').textContent='Type the place name, then tap its location on the map.';
+  $('mmNext').hidden=true;answered=false;draw();
+}
+function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();}
+function markQuiz(p){
+  if(answered)return;
+  var q=questions[quizIndex],typed=norm($('mmTypedAnswer').value),correct=norm(q.answer);
+  var textOK=typed===correct||(correct.includes(typed)&&typed.length>=4);
+  var dx=(p.x-q.x)*canvas.width,dy=(p.y-q.y)*canvas.height,dist=Math.sqrt(dx*dx+dy*dy);
+  var near=dist<=Math.max(22,canvas.width*.035),ok=textOK&&near;
+  q.lastCorrect=ok;if(ok)score++;
+  answered=true;$('mmTypedAnswer').disabled=true;
+  $('mmResult').textContent=ok?'Correct — '+q.answer:(!textOK?'Place name incorrect. Expected: '+q.answer+'. ':'')+(!near?'Location not close enough.':'');
+  $('mmProgress').textContent='QUESTION '+(quizIndex+1)+' / '+questions.length+' · SCORE '+score;
+  $('mmNext').hidden=false;$('mmNext').textContent=quizIndex===questions.length-1?'View results':'Next question';
+  draw();
+}
+$('mmQuiz').addEventListener('click',start);
+$('mmNext').addEventListener('click',function(){
+  if(!answered)return;
+  if(quizIndex<questions.length-1){quizIndex++;ask();return;}
+  $('mmPrompt').textContent='Exam complete';
+  $('mmProgress').textContent='FINAL SCORE '+score+' / '+questions.length;
+  $('mmResult').textContent=questions.map(function(q,i){return (i+1)+'. '+q.q+' — '+(q.lastCorrect?'Correct':'Incorrect')+' · Answer: '+q.answer;}).join('\n');
+  $('mmNext').hidden=true;setMode('view');
+});
+$('mmClear').addEventListener('click',function(){
+  if(!confirm('Remove this worksheet and its questions from this device?'))return;
+  mapData=null;cleanData=null;processedData=null;questions=[];ocrWords=[];pendingMatches=[];
+  localStorage.removeItem(KEY);
+  canvas.hidden=true;$('mmEmpty').hidden=false;$('mmQuizBox').hidden=true;$('mmReviewPanel').style.display='none';$('mmLangChoice').style.display='none';
+  $('mmMode').textContent='NO MAP';render();status('Cleared.');
+});
+
 function pos(e){var r=canvas.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))};}
 function eraseAt(a,b){ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(12,canvas.width*.02);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a.x*canvas.width,a.y*canvas.height);ctx.lineTo(b.x*canvas.width,b.y*canvas.height);ctx.stroke();ctx.restore();cleanData=canvas.toDataURL('image/jpeg',.9);}
-function down(e){if(!mapData)return;var p=pos(e);if(mode==='crop'){cropStart=p;cropCurrent=p;canvas.setPointerCapture(e.pointerId);draw();return;}if(mode==='erase'){eraseDown=true;lastPoint=p;canvas.setPointerCapture(e.pointerId);eraseAt(p,p);return;}if(mode==='setup'&&pendingIndex>=0){questions[pendingIndex].x=p.x;questions[pendingIndex].y=p.y;pendingIndex=-1;save();render();setMode('view');status('Answer location saved.');return;}if(mode==='quiz')markQuiz(p);}
+function down(e){
+  if(!mapData)return;
+  var p=pos(e);
+  if(mode==='crop'){cropStart=p;cropCurrent=p;canvas.setPointerCapture(e.pointerId);draw();return;}
+  if(mode==='erase'){eraseDown=true;lastPoint=p;canvas.setPointerCapture(e.pointerId);eraseAt(p,p);return;}
+  if(mode==='setup'&&pendingIndex>=0){questions[pendingIndex].x=p.x;questions[pendingIndex].y=p.y;pendingIndex=-1;save();render();setMode('view');status('Answer location saved.');return;}
+  if(mode==='quiz')markQuiz(p);
+}
 function move(e){var p=pos(e);if(mode==='crop'&&cropStart){cropCurrent=p;draw();return;}if(!eraseDown||mode!=='erase')return;eraseAt(lastPoint,p);lastPoint=p;}
-function up(){if(mode==='crop'&&cropStart&&cropCurrent){var x=Math.min(cropStart.x,cropCurrent.x),y=Math.min(cropStart.y,cropCurrent.y),w=Math.abs(cropCurrent.x-cropStart.x),h=Math.abs(cropCurrent.y-cropStart.y);cropStart=null;cropCurrent=null;if(w<.08||h<.08){status('Selection too small. Drag around the full map area.');draw();return;}var sx=Math.round(x*canvas.width),sy=Math.round(y*canvas.height),sw=Math.round(w*canvas.width),sh=Math.round(h*canvas.height),c=document.createElement('canvas');ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);c.width=sw;c.height=sh;c.getContext('2d').drawImage(canvas,sx,sy,sw,sh,0,0,sw,sh);mapData=c.toDataURL('image/jpeg',.92);cleanData=null;ocrWords=[];save();showMap();setMode('view');status('Map area cropped. Questions remain saved; set the correct answer locations on this map.');return;}if(eraseDown){eraseDown=false;save();showMap();}}
+function up(){
+  if(mode==='crop'&&cropStart&&cropCurrent){
+    var x=Math.min(cropStart.x,cropCurrent.x),y=Math.min(cropStart.y,cropCurrent.y),w=Math.abs(cropCurrent.x-cropStart.x),h=Math.abs(cropCurrent.y-cropStart.y);
+    cropStart=null;cropCurrent=null;
+    if(w<.08||h<.08){status('Selection too small.');draw();return;}
+    var sx=Math.round(x*canvas.width),sy=Math.round(y*canvas.height),sw=Math.round(w*canvas.width),sh=Math.round(h*canvas.height),c=document.createElement('canvas');
+    ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    c.width=sw;c.height=sh;c.getContext('2d').drawImage(canvas,sx,sy,sw,sh,0,0,sw,sh);
+    mapData=c.toDataURL('image/jpeg',.92);cleanData=null;ocrWords=[];save();showMap();setMode('view');
+    status('Map cropped. Set answer locations.');
+    return;
+  }
+  if(eraseDown){eraseDown=false;save();showMap();}
+}
 canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move);canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
-$('mmFile').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];if(!f)return;$('mmFileName').textContent=f.name;if(!/^image\/(png|jpeg|webp)$/.test(f.type)){status('Choose a JPG, PNG or WebP image.');return;}var r=new FileReader();r.onload=function(){originalData=r.result;draft=[];mapCrop=null;processedUrl='';$('mmReview').innerHTML='';$('mmPreview').hidden=true;var probe=new Image();probe.onload=function(){var sc=Math.min(1,1800/probe.width,1800/probe.height),c=document.createElement('canvas');c.width=Math.round(probe.width*sc);c.height=Math.round(probe.height*sc);c.getContext('2d').drawImage(probe,0,0,c.width,c.height);mapData=c.toDataURL('image/jpeg',.9);cleanData=null;ocrWords=[];questions=[];save();showMap();render();setMode('view');status('Worksheet photo loaded. Tap Read worksheet (OCR).');};probe.src=r.result;};r.readAsDataURL(f);});
-var originalData=null,processedUrl='';
-function loadImg(src){return new Promise(function(res,rej){var i=new Image();i.onload=function(){res(i);};i.onerror=rej;i.src=src;});}
-function mk(w,h){var c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);return c;}
-function skewAngle(src){var w=700,h=Math.round(src.height*w/src.width),c=mk(w,h),x=c.getContext('2d');x.drawImage(src,0,0,w,h);var d=x.getImageData(0,0,w,h).data,pts=[],i,j;for(j=0;j<h*.45;j++)for(i=0;i<w;i++){if(d[(j*w+i)*4+1]<100)pts.push([i,j]);}var best=0,bs=0;for(var a=-7;a<=7;a+=.25){var t=Math.tan(a*Math.PI/180),bins={},s=0;pts.forEach(function(p){var k=Math.round(p[1]-p[0]*t);bins[k]=(bins[k]||0)+1;});for(var k in bins)s+=bins[k]*bins[k];if(s>bs){bs=s;best=a;}}return best;}
-// deskew, upscale, grayscale, 3x3 denoise, sharpen, adaptive threshold
-function preprocess(im){var sc=Math.min(2,2600/im.width),base=mk(im.width*sc,im.height*sc),bx=base.getContext('2d');bx.drawImage(im,0,0,base.width,base.height);var ang=skewAngle(base),W=base.width,H=base.height,c=mk(W,H),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.translate(W/2,H/2);x.rotate(-ang*Math.PI/180);x.drawImage(base,-W/2,-H/2);x.setTransform(1,0,0,1,0,0);
-var id=x.getImageData(0,0,W,H),d=id.data,g=new Float32Array(W*H),b=new Float32Array(W*H),i,j,k;for(k=0;k<W*H;k++)g[k]=.299*d[k*4]+.587*d[k*4+1]+.114*d[k*4+2];
-for(j=0;j<H;j++)for(i=0;i<W;i++){var s=0,n=0;for(var v=-1;v<=1;v++)for(var u=-1;u<=1;u++){var yy=j+v,xx=i+u;if(yy>=0&&yy<H&&xx>=0&&xx<W){s+=g[yy*W+xx];n++;}}k=j*W+i;b[k]=s/n;}
-for(k=0;k<W*H;k++)g[k]=Math.max(0,Math.min(255,g[k]+.8*(g[k]-b[k])));
-var S=new Float64Array((W+1)*(H+1));for(j=0;j<H;j++){var row=0;for(i=0;i<W;i++){row+=g[j*W+i];S[(j+1)*(W+1)+i+1]=S[j*(W+1)+i+1]+row;}}
-var r=Math.max(15,Math.round(W/80));for(j=0;j<H;j++)for(i=0;i<W;i++){var x0=Math.max(0,i-r),x1=Math.min(W,i+r+1),y0=Math.max(0,j-r),y1=Math.min(H,j+r+1),mean=(S[y1*(W+1)+x1]-S[y0*(W+1)+x1]-S[y1*(W+1)+x0]+S[y0*(W+1)+x0])/((x1-x0)*(y1-y0));k=j*W+i;var o=g[k]<mean*.86?0:255;d[k*4]=d[k*4+1]=d[k*4+2]=o;d[k*4+3]=255;}
-x.putImageData(id,0,0);var col=mk(W,H),cx=col.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,W,H);cx.translate(W/2,H/2);cx.rotate(-ang*Math.PI/180);cx.drawImage(base,-W/2,-H/2);return{bw:c,color:col};}
-// the map frame is the first long horizontal rule below the text
-function findMapTop(c){var W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data;for(var y=Math.round(H*.14);y<H*.65;y++){var run=0,best=0,gap=0;for(var x=0;x<W;x++){var on=false;for(var v=-4;v<=4;v++)if(d[((y+v)*W+x)*4]===0){on=true;break;}if(on){run+=1+gap;gap=0;if(run>best)best=run;}else if(++gap>6){run=0;gap=0;}}if(best>W*.7)return y;}return 0;}
-function crop(c,x,y,w,h){var o=mk(w,h);o.getContext('2d').drawImage(c,x,y,w,h,0,0,o.width,o.height);return o;}
-var ML=/[\u0D00-\u0D7F]/;
-function cleanEnglish(s){var i=s.indexOf('('),tail=i<0?'':s.slice(i+1);if(/[@!%&{}\[\]=|$#\u0D00-\u0D7F]|[a-z][A-Z]|[A-Za-z]\d|\d[A-Za-z]/.test(tail))s=s.slice(0,i);return s.replace(/\([^()]*[\u0D00-\u0D7F][^()]*\)?/g,' ').replace(/\([^)]*[\u0D00-\u0D7F].*$/,' ').replace(/[\u0D00-\u0D7F\u200c\u200d]+/g,' ').replace(/(\d)\s*[º⁰]/g,'$1°').replace(/[|~_=<>{}\[\]\\]+/g,' ').replace(/\s+/g,' ').replace(/[\s(:;,.\-]+$/,'').trim();}
-function parseQuestions(lines){var out=[],cur=null;lines.forEach(function(l){var raw=l.text.trim().replace(/¢\)/,'c)'),m=raw.match(/^(?:.{0,8}?\s)?([a-h])\s*[\)\]]\s*(.+)$/i);
-if(m){cur={letter:m[1].toLowerCase(),q:cleanEnglish(m[2]),low:l.confidence<70};out.push(cur);return;}
-if(ML.test(raw)){cur=null;return;}
-var t=cleanEnglish(raw),lost=raw.match(/\b(The|A|An) [a-z].{12,}/);
-if(lost&&!/following|outline map/i.test(raw)){cur={letter:'',q:cleanEnglish(lost[0]),low:true};out.push(cur);return;}
-if(cur&&/^[a-z0-9]/.test(t)&&t.split(' ').length>1){cur.q+=' '+t;cur.low=cur.low||l.confidence<70;}else cur=null;});
-return out.filter(function(q){return q.q.length>5;});}
-function parsePairs(lines){var a={};lines.forEach(function(l){var m=l.text.match(/(?:^|\s)([a-h])\s*[\)\]]\s*([A-Z][A-Za-z'’\-]+(?: [A-Z][A-Za-z'’\-]+){0,3})/);if(m&&!a[m[1]])a[m[1]]={v:m[2],low:l.confidence<70};});return a;}
-function match(qs,key,labels){return qs.map(function(q){var k=q.letter&&key[q.letter],m=q.letter&&labels[q.letter],hit=k||m,note=[];if(q.low)note.push('check the question text');if(!q.letter)note.push('letter not read');if(!hit)note.push('answer missing');else if(!k)note.push('answer taken from map label, not the answer key');else if(k.low)note.push('check the answer');else if(m&&m.v!==k.v)note.push('map label says '+m.v);if(/\d{3}/.test(q.q))note.push('check degree symbols');return{q:q.q,answer:hit?hit.v:'',note:note.join('; ')};});}
-var draft=[],mapCrop=null;
-function review(){var box=$('mmReview');box.innerHTML='';draft.forEach(function(it,i){var row=document.createElement('div');row.className='mapmaster-q';if(it.note)row.style.borderColor='#e8b23a';['q','answer'].forEach(function(f){var t=document.createElement('input');t.type='text';t.value=it[f];t.placeholder=f==='q'?'Question':'Answer';t.setAttribute('aria-label',t.placeholder+' '+(i+1));t.style.marginBottom='6px';t.oninput=function(){it[f]=t.value;};row.appendChild(t);});if(it.note){var s=document.createElement('small');s.textContent='⚠ '+it.note;row.appendChild(s);}var del=document.createElement('button');del.type='button';del.className='btn btn-outline';del.textContent='Delete';del.onclick=function(){draft.splice(i,1);review();};row.appendChild(del);box.appendChild(row);});
-function btn(t,cls,fn){var b=document.createElement('button');b.type='button';b.className='btn '+cls;b.textContent=t;b.onclick=fn;box.appendChild(b);}
-btn('+ Add question','btn-outline',function(){draft.push({q:'',answer:'',note:''});review();});
-if(processedUrl)btn('Preview processed image','btn-outline',function(){var p=$('mmPreview');p.src=processedUrl;p.hidden=!p.hidden;});
-btn('Confirm and import','btn-primary',function(){var ok=draft.filter(function(d){return d.q.trim()&&d.answer.trim();});if(!ok.length||ok.length<draft.length)return status('Fill in or delete every incomplete entry first.');questions=ok.map(function(d){return{q:d.q.trim(),answer:d.answer.trim(),x:null,y:null};});if(mapCrop){mapData=mapCrop.data;cleanData=mapCrop.clean;ocrWords=mapCrop.words;mapCrop=null;showMap();}draft=[];box.innerHTML='';$('mmPreview').hidden=true;save();render();setMode('view');status('Imported. Erase remaining labels and shading with Manual clean-up, then Set answer locations.');});}
-async function runOCR(){if(!mapData)return status('Upload a worksheet photo first.');var btn=$('mmOCR'),worker;btn.disabled=true;try{status('Cleaning up the photo…');await new Promise(function(r){setTimeout(r,50);});var p=preprocess(await loadImg(originalData||mapData)),W=p.bw.width,H=p.bw.height;processedUrl=p.bw.toDataURL('image/png');var top=findMapTop(p.bw),found=!!top;if(!top)top=Math.round(H*.4);
-if(!window.Tesseract){await new Promise(function(res,rej){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=res;s.onerror=function(){rej(new Error('Could not load OCR engine. Check your connection.'));};document.head.appendChild(s);});}
-status('Loading English and Malayalam data…');worker=await window.Tesseract.createWorker(['eng','mal'],1);
-async function read(c,psm){await worker.setParameters({tessedit_pageseg_mode:psm,preserve_interword_spaces:'1'});return(await worker.recognize(c)).data;}
-status('Reading questions…');var qd=await read(crop(p.bw,0,0,W,top),'6');
-status('Reading map labels and answer key…');var mapC=crop(p.bw,0,top,W,H-top),md=await read(mapC,'11'),ad=await read(crop(p.bw,0,H*.78,W*.45,H*.22),'6');
-var ai=ad.lines.findIndex(function(l){return/\bAns|Answer/i.test(l.text);}),key=ai<0?{}:parsePairs(ad.lines.slice(ai));
-draft=match(parseQuestions(qd.lines),key,parsePairs(md.lines));
-var sc=Math.min(1,1800/W),small=crop(p.color,0,top,W,H-top),mc=mk(small.width*sc,small.height*sc),mx=mc.getContext('2d');mx.drawImage(small,0,0,mc.width,mc.height);var data=mc.toDataURL('image/jpeg',.92);
-var words=md.words.filter(function(w){return w.confidence>60&&/[A-Za-z]{3}|^[a-h]\)/.test(w.text);}).map(function(w){var b=w.bbox;return{confidence:w.confidence,bbox:{x0:b.x0*sc,y0:b.y0*sc,x1:b.x1*sc,y1:b.y1*sc}};});mx.fillStyle='#fff';words.forEach(function(w){var b=w.bbox;mx.fillRect(b.x0-3,b.y0-3,b.x1-b.x0+6,b.y1-b.y0+6);});mapCrop={data:data,clean:mc.toDataURL('image/jpeg',.92),words:words};
-$('mmOCRText').value=(qd.text||'').trim();review();status((found?'':'Map border not found, so check everything carefully. ')+(draft.length?'Review each entry, then confirm.':'No questions read. Add them manually or retake the photo flat and well lit.'));}catch(err){status('OCR failed: '+(err&&err.message||err));}finally{if(worker)await worker.terminate();btn.disabled=false;}}
-function importText(){var lines=$('mmOCRText').value.split(/\r?\n/).map(function(t){return{text:t,confidence:100};}),i=lines.findIndex(function(l){return/^\s*(ans\b|answer)/i.test(l.text);});draft=match(parseQuestions(i<0?lines:lines.slice(0,i)),i<0?{}:parsePairs(lines.slice(i)),{});mapCrop=null;review();status(draft.length?'Review each entry, then confirm.':'No lettered questions found.');}
-$('mmOCR').addEventListener('click',runOCR);
-$('mmImport').addEventListener('click',importText);
-$('mmClean').addEventListener('click',function(){if(!mapData)return status('Upload a worksheet photo first.');if(!ocrWords.length)return status('Run OCR first. Detected word boxes are needed for label clean-up.');var c=document.createElement('canvas'),im=new Image();im.onload=function(){c.width=im.width;c.height=im.height;var x=c.getContext('2d');x.drawImage(im,0,0);ocrWords.forEach(function(w){var pad=3;x.fillStyle='#fff';x.fillRect(Math.max(0,w.bbox.x0-pad),Math.max(0,w.bbox.y0-pad),w.bbox.x1-w.bbox.x0+pad*2,w.bbox.y1-w.bbox.y0+pad*2);});cleanData=c.toDataURL('image/jpeg',.9);showMap();save();status('Covered OCR-detected text boxes with white. Inspect the map: some lines beneath labels may also be covered. Shaded regions need manual clean-up.');};im.src=mapData;});
-$('mmCrop').addEventListener('click',function(){if(!mapData)return status('Upload a worksheet photo first.');if(cleanData){mapData=cleanData;cleanData=null;}showMap();setMode('crop');status('Drag a rectangle around just the map. Run OCR before cropping so the worksheet text is captured.');});
-$('mmErase').addEventListener('click',function(){if(!mapData)return status('Upload a worksheet photo first.');if(!cleanData)cleanData=mapData;showMap();setMode('erase');status('Paint over remaining markings. White eraser works best on white paper.');});
-$('mmSetup').addEventListener('click',function(){if(!questions.length)return status('Import questions or add one manually first.');var i=questions.findIndex(function(q){return q.x==null;});if(i<0)i=0;pendingIndex=i;setMode('setup');status('Tap the correct map location for: '+questions[i].answer);});
-$('mmAdd').addEventListener('click',function(){var q=$('mmQuestion').value.trim(),a=$('mmAnswer').value.trim();if(!q||!a)return status('Enter both a question and place name.');questions.push({q:q,answer:a,x:null,y:null});$('mmQuestion').value='';$('mmAnswer').value='';save();render();pendingIndex=questions.length-1;setMode('setup');status('Tap the correct map location for: '+a);});
-function start(){if(!questions.length)return status('Import or add questions first.');var missing=questions.findIndex(function(q){return q.x==null||q.y==null;});if(missing>=0){pendingIndex=missing;setMode('setup');return status('Set the correct location for "'+questions[missing].answer+'" before starting.');}quizIndex=0;score=0;answered=false;$('mmQuizBox').hidden=false;$('mmNext').hidden=true;$('mmNext').textContent='Next question';$('mmTypedAnswer').value='';setMode('quiz');ask();}
-function ask(){$('mmProgress').textContent='QUESTION '+(quizIndex+1)+' / '+questions.length;$('mmPrompt').textContent=questions[quizIndex].q;$('mmTypedAnswer').value='';$('mmTypedAnswer').disabled=false;$('mmResult').textContent='Type the place name, then tap its location on the map.';$('mmNext').hidden=true;answered=false;draw();}
-function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();}
-function markQuiz(p){if(answered)return;var q=questions[quizIndex],typed=norm($('mmTypedAnswer').value),correct=norm(q.answer),textOK=typed===correct||correct.includes(typed)&&typed.length>=4;var dx=(p.x-q.x)*canvas.width,dy=(p.y-q.y)*canvas.height,dist=Math.sqrt(dx*dx+dy*dy),near=dist<=Math.max(22,canvas.width*.035),ok=textOK&&near;q.lastCorrect=ok;if(ok)score++;answered=true;$('mmTypedAnswer').disabled=true;$('mmResult').textContent=ok?'Correct — '+q.answer:(!textOK?'Place name incorrect. Expected: '+q.answer+'. ':'')+(!near?'Location is not close enough to the correct map point.':'');$('mmProgress').textContent='QUESTION '+(quizIndex+1)+' / '+questions.length+' · SCORE '+score;$('mmNext').hidden=false;$('mmNext').textContent=quizIndex===questions.length-1?'View results':'Next question';draw();}
-$('mmQuiz').addEventListener('click',start);
-$('mmNext').addEventListener('click',function(){if(!answered)return;if(quizIndex<questions.length-1){quizIndex++;ask();return;}$('mmPrompt').textContent='Exam complete';$('mmProgress').textContent='FINAL SCORE '+score+' / '+questions.length;$('mmResult').textContent=questions.map(function(q,i){return (i+1)+'. '+q.q+' — '+(q.lastCorrect?'Correct':'Incorrect')+' · Answer: '+q.answer;}).join('\n');$('mmNext').hidden=true;setMode('view');});
-$('mmClear').addEventListener('click',function(){if(!confirm('Remove this worksheet and its questions from this device?'))return;mapData=null;cleanData=null;questions=[];ocrWords=[];originalData=null;draft=[];mapCrop=null;$('mmReview').innerHTML='';$('mmPreview').hidden=true;localStorage.removeItem(KEY);canvas.hidden=true;$('mmEmpty').hidden=false;$('mmQuizBox').hidden=true;$('mmMode').textContent='NO MAP';render();status('Worksheet and questions cleared from this device.');});
-tab.addEventListener('click',function(){document.querySelectorAll('[data-study-tab]').forEach(function(b){var on=b===tab;b.classList.toggle('selected',on);b.setAttribute('aria-selected',String(on));});document.querySelectorAll('.study-pane').forEach(function(p){p.classList.toggle('selected',p===pane);});});
+
+$('mmFile').addEventListener('change',function(e){
+  var f=e.target.files&&e.target.files[0];
+  if(!f)return;
+  $('mmFileName').textContent=f.name;
+  if(!/^image\/(png|jpeg|webp)$/.test(f.type)){status('Choose a JPG, PNG or WebP image.');return;}
+  var r=new FileReader();
+  r.onload=function(){
+    var probe=new Image();
+    probe.onload=function(){
+      var sc=Math.min(1,2000/probe.width,2000/probe.height),c=document.createElement('canvas');
+      c.width=Math.round(probe.width*sc);c.height=Math.round(probe.height*sc);
+      c.getContext('2d').drawImage(probe,0,0,c.width,c.height);
+      mapData=c.toDataURL('image/jpeg',.9);cleanData=null;processedData=null;ocrWords=[];questions=[];pendingMatches=[];
+      save();showMap();render();setMode('view');
+      $('mmReviewPanel').style.display='none';$('mmLangChoice').style.display='none';
+      status('Worksheet loaded. Tap “Read worksheet (Advanced OCR)”.');
+    };
+    probe.src=r.result;
+  };
+  r.readAsDataURL(f);
+});
+
+tab.addEventListener('click',function(){
+  document.querySelectorAll('[data-study-tab]').forEach(function(b){var on=b===tab;b.classList.toggle('selected',on);b.setAttribute('aria-selected',String(on));});
+  document.querySelectorAll('.study-pane').forEach(function(p){p.classList.toggle('selected',p===pane);});
+});
 load();if(mapData)showMap();render();
 })();
 </script>
+
+
 
 </body>
 </html>
