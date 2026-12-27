@@ -3552,7 +3552,7 @@
         </nav>
         <div id="toast" class="toast" role="status" aria-live="polite"></div>
         <footer class="site-footer">
-          <button class="about-trigger" id="aboutOpen" type="button" aria-haspopup="dialog" aria-controls="aboutDialog">ⓘ About</button>
+          <button class="about-trigger" id="aboutOpen" type="button" aria-haspopup="dialog" aria-controls="aboutDialog">About</button>
           <span class="footer-separator" aria-hidden="true">·</span>
           <button class="legal-trigger" id="termsOpen" type="button" aria-haspopup="dialog" aria-controls="termsDialog">Terms &amp; Agreement</button>
           <span class="footer-separator" aria-hidden="true">·</span>
@@ -8761,17 +8761,17 @@ html body .empty-state{border:1px dashed var(--line);border-radius:var(--vx2-r-m
       }
       var play = $('quizPlay');
       var notes = notesText();
-      if (notes.length < 20) {
-        if (statusNode) statusNode.textContent = 'Add notes first.';
+      if (notes.length < 20 && topic === 'Study topic') {
+        if (statusNode) statusNode.textContent = 'Type a topic or add notes first.';
         else toast('Add notes first');
         return;
       }
       startQuiz.disabled = true;
       if (statusNode) statusNode.textContent = 'Building quiz…';
       if (play) play.replaceChildren();
-      var sys = 'Return ONLY a JSON array of MCQs. Each: {"question":"...","options":["A","B","C","D"],"correctIndex":0,"explanation":"..."}. Use ONLY the notes. No markdown.';
-      var user = 'Notes:\n' + notes.slice(0, 3000) + '\n\nTopic: ' + topic + '\nWrite ' + count + ' MCQs as JSON array.';
-      chat([{ role: 'system', content: sys }, { role: 'user', content: user }], { max_tokens: 1000 })
+      var sys = 'Return ONLY a JSON array of MCQs. Each: {"question":"...","options":["A","B","C","D"],"correctIndex":0,"explanation":"..."}. ' + (notes.length < 20 ? 'Use accurate facts about the topic.' : 'Use ONLY the notes.') + ' No markdown.';
+      var user = (notes.length < 20 ? '' : 'Notes:\n' + notes.slice(0, 3000) + '\n\n') + 'Topic: ' + topic + '\nWrite ' + count + ' MCQs as JSON array.';
+      chat([{ role: 'system', content: sys }, { role: 'user', content: user }], { max_tokens: 2200 })
         .then(function (raw) {
           raw = String(raw || '').replace(/```(?:json)?/gi, '').trim();
           var start = raw.search(/\[/);
@@ -10098,6 +10098,8 @@ html body #study-tools .exam-grid{max-width:860px}
     {view:'command',icon:'hi',t:'Welcome to TFOCUS',d:'Your notes, practice and plans in one place. No sign-in needed.'},
     {view:'study',icon:'study',t:'Turn notes into practice',d:'Add notes, a PDF or a photo in Study, then make flashcards and quizzes from them.'},
     {view:'planner',icon:'plan',t:'Plan what\u2019s next',d:'Add tasks and exam dates in Planner and follow a simple day-by-day plan.'},
+    {view:'study',icon:'study',t:'Quizzes and exam practice',d:'Use Quiz for a quick check on any topic, or Exam Lab to build a full paper.'},
+    {view:'command',icon:'hi',t:'Find any tool',d:'Open the menu and tap What TFOCUS can do, then tap a tool to jump to it.'},
     {view:'progress',icon:'prog',t:'See how you\u2019re doing',d:'Progress shows your scores and streaks so you can spot topics to review.'},
     {view:'command',icon:'lock',t:'Your data stays with you',d:'Everything is saved in this browser. Clearing site data deletes your notes.'}
   ];
@@ -10145,7 +10147,7 @@ html body #study-tools .exam-grid{max-width:860px}
   window.VEXOnboarding={open:open};
   function start(){
     var b=document.getElementById('drawerTour');
-    if(b)b.addEventListener('click',function(){setTimeout(open,260);});
+    if(b)b.addEventListener('click',function(){var c=document.getElementById('menuClose');if(c)c.click();setTimeout(open,260);});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
@@ -11128,5 +11130,174 @@ load();if(mapData)showMap();render();
 
 
 
+<style id="tf-fx">
+.view.active{animation:tfReveal .25s ease-out}
+@keyframes tfReveal{from{opacity:0;transform:translateY(8px)}}
+#taskList .task-row{touch-action:pan-y;transition:transform .2s,background-color .2s;overflow:hidden}
+#taskList .task-row.tf-ok{background:rgba(92,190,130,.22)}
+#taskList .task-row.tf-no{background:rgba(225,85,65,.22)}
+.task-check.tf-draw:checked:after{display:inline-block;animation:tfDraw .45s ease-out both}
+@keyframes tfDraw{from{clip-path:inset(0 100% 0 0);transform:scale(1.6)}to{clip-path:inset(0);transform:none}}
+.tf-roll{display:inline-block;animation:tfRoll .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes tfRoll{from{transform:translateY(.8em);opacity:0}}
+#toast{opacity:0!important;pointer-events:none!important}
+#tf-toasts{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(340px,calc(100% - 32px));display:flex;flex-direction:column;gap:8px;z-index:99999;pointer-events:none}
+#tf-toasts div{padding:12px 16px;border-radius:14px;background:#2a1c11;color:#fbf5ef;border:1px solid rgba(234,146,83,.45);font:500 13px/1.4 'DM Sans',sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);animation:tfRoll .3s ease;transition:opacity .3s,transform .3s}
+#tf-toasts div:not(:last-child){transform:scale(.95);opacity:.75}
+@media(prefers-reduced-motion:reduce){.view.active,.tf-roll,.tf-draw:after,#tf-toasts div{animation:none!important}}
+</style>
+<script id="tf-fx-js">
+(function(){
+var still=matchMedia('(prefers-reduced-motion: reduce)').matches,$=function(i){return document.getElementById(i)};
+/* light theme switch: no page snapshot, no mass transitions, just one fading layer */
+document.addEventListener('click',function(e){
+  if(!e.target.closest||!e.target.closest('#themeToggle'))return;
+  var old=getComputedStyle(document.body).backgroundColor,h=document.documentElement;
+  h.classList.add('tf-switching');
+  if(!still){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:99998;background:'+old;document.body.appendChild(o);
+    o.animate([{opacity:.85},{opacity:0}],{duration:220,easing:'ease-out'}).onfinish=function(){o.remove()};}
+  setTimeout(function(){h.classList.remove('tf-switching')},120);
+},true);
+/* toast stack */
+var t=$('toast');
+if(t){var box=document.createElement('div');box.id='tf-toasts';box.setAttribute('aria-hidden','true');document.body.appendChild(box);
+  var last='',at=0;
+  new MutationObserver(function(){
+    var m=t.textContent.trim();if(!m||!t.classList.contains('show')||(m===last&&Date.now()-at<500))return;
+    last=m;at=Date.now();var d=document.createElement('div');d.textContent=m;box.appendChild(d);
+    while(box.children.length>3)box.firstChild.remove();
+    setTimeout(function(){d.style.opacity=0;setTimeout(function(){d.remove()},300)},3000);
+  }).observe(t,{childList:true,attributes:true,subtree:true,characterData:true});}
+/* number odometer */
+['goalDone','goalTarget','streakCount'].forEach(function(id){var el=$(id);if(!el||still)return;var old=el.textContent;
+  new MutationObserver(function(){if(el.textContent===old)return;old=el.textContent;el.classList.remove('tf-roll');void el.offsetWidth;el.classList.add('tf-roll')}).observe(el,{childList:true,characterData:true,subtree:true})});
+/* text decode on page titles */
+if(!still&&window.IntersectionObserver){var io=new IntersectionObserver(function(list){list.forEach(function(en){
+  var h=en.target;if(!en.isIntersecting||h.childElementCount||h.dataset.busy)return;
+  var s=h.textContent,i=0,c='abcdefghijklmnopqrstuvwxyz';h.dataset.busy=1;h.setAttribute('aria-label',s);
+  var k=setInterval(function(){i+=Math.max(1,s.length/18);h.textContent=s.split('').map(function(ch,n){return n<i||!/[a-z]/i.test(ch)?ch:c[Math.random()*26|0]}).join('');
+    if(i>=s.length){clearInterval(k);h.textContent=s;delete h.dataset.busy;h.removeAttribute('aria-label')}},30);
+})});['command-title','tools-title','study-title'].forEach(function(id){if($(id))io.observe($(id))})}
+/* tasks: checkmark draw, delete collapse, swipe */
+var list=$('taskList');if(!list)return;
+list.addEventListener('change',function(e){var c=e.target;if(!c.checked)return;var label=c.getAttribute('aria-label');
+  setTimeout(function(){list.querySelectorAll('.task-check').forEach(function(n){if(n.getAttribute('aria-label')===label)n.classList.add('tf-draw')})},0)},true);
+list.addEventListener('click',function(e){var b=e.target.closest('.task-remove');if(!b||b.dataset.go||still)return;
+  e.stopPropagation();var r=b.parentNode;if(r.dataset.leaving)return;r.dataset.leaving=1;
+  var s=getComputedStyle(r);
+  r.animate([{height:r.offsetHeight+'px',opacity:1},{height:0,opacity:0,paddingTop:0,paddingBottom:0,marginTop:0,marginBottom:0,borderWidth:0,transform:'translateX(-40px)'}],{duration:320,easing:'ease-in',fill:'forwards'})
+   .onfinish=function(){b.dataset.go=1;b.click()};},true);
+var row=null,sx,sy,dx=0;
+function reset(){if(row){row.style.transform='';row.classList.remove('tf-ok','tf-no')}row=null;dx=0}
+list.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'||e.target.closest('input,button'))return;row=e.target.closest('.task-row');sx=e.clientX;sy=e.clientY;dx=0});
+list.addEventListener('pointermove',function(e){if(!row)return;var d=e.clientX-sx;if(Math.abs(d)<Math.abs(e.clientY-sy))return;dx=d;
+  row.style.transform='translateX('+Math.max(-110,Math.min(110,d))+'px)';row.classList.toggle('tf-ok',d>70);row.classList.toggle('tf-no',d<-70)});
+list.addEventListener('pointerup',function(){var r=row,d=dx;reset();if(!r)return;
+  var c=r.querySelector('.task-check');if(d>70&&!c.checked)c.click();if(d<-70)r.querySelector('.task-remove').click()});
+list.addEventListener('pointercancel',reset);
+})();
+</script>
+<style id="tf-design">
+.tf-switching *,.tf-switching *:before,.tf-switching *:after{transition:none!important}
+#timerDisplay,#streakCount,#goalDone,#goalTarget{font-family:'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums}
+#view-tools .vex-feature-list{gap:0 24px}
+#view-tools .vex-feature-list>article{background:none;border:0;border-top:1px solid rgba(234,146,83,.28);border-radius:0;box-shadow:none;padding:16px 0!important}
+#view-tools .section-kicker{display:none}
+#view-tools .feature-group-title{color:#ea9253}
+</style>
+<script id="tf-motion">
+(function(){
+if(matchMedia('(prefers-reduced-motion: reduce)').matches||!Element.prototype.animate)return;
+/* 25 moves x 4 feels = 100 variations */
+var moves=['translateY(18px)','translateY(-14px)','translateX(-24px)','translateX(24px)','scale(.9)','scale(1.06)','rotate(-3deg)','rotate(3deg)','skewX(5deg)','skewY(3deg)','scaleX(.85)','scaleY(.8)','perspective(600px) rotateX(35deg)','perspective(600px) rotateX(-35deg)','perspective(600px) rotateY(30deg)','perspective(600px) rotateY(-30deg)','translate(-16px,16px)','translate(16px,16px)','translate(-16px,-12px)','translate(16px,-12px)','scale(.8) rotate(-5deg)','scale(.8) rotate(5deg)','translateY(24px) scale(.94)','translateX(-18px) skewX(8deg)','scale(1.1,.85)'];
+var feels=[[320,'ease-out'],[450,'cubic-bezier(.2,.8,.2,1)'],[520,'cubic-bezier(.34,1.56,.64,1)'],[640,'cubic-bezier(.16,1,.3,1)']];
+var all=[];feels.forEach(function(f){moves.forEach(function(m){all.push({m:m,d:f[0],e:f[1]})})});
+function play(el,v,fade,delay){el.animate([{transform:v.m,opacity:fade?0:1},{transform:'none',opacity:1}],{duration:v.d,easing:v.e,delay:delay||0,fill:'backwards'})}
+/* entrances: each card gets its own, once, when scrolled into view */
+var n=0,batch=0;
+if(window.IntersectionObserver){var io=new IntersectionObserver(function(list){list.forEach(function(en){
+  if(!en.isIntersecting)return;io.unobserve(en.target);play(en.target,all[en.target.tfN%100],true,Math.min(batch++,5)*50)});batch=0},{threshold:.1});
+  document.querySelectorAll('.surface,.feature-group-title,.study-tab,.preset,.drawer-link').forEach(function(el){el.tfN=n++;io.observe(el)});}
+/* taps: every button answers with the next variation, kept short */
+var t=0;
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b||b.matches('.task-remove,#themeToggle'))return;
+  var v=all[t++%100];play(b,{m:v.m,d:Math.min(v.d,360),e:v.e},false)},true);
+})();
+</script>
+<style id="tf-menu">
+#vexDrawer{display:grid!important;grid-template-columns:1fr 1fr;align-content:start;gap:8px!important;overflow-y:auto;padding:20px 16px calc(24px + env(safe-area-inset-bottom,0px))!important}
+#vexDrawer>*{grid-column:1/-1;min-width:0;margin:0}
+#vexDrawer [hidden]{display:none!important}
+#vexDrawer>.drawer-link{grid-column:auto;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:10px!important;min-height:86px;padding:12px!important;border:1px solid rgba(234,146,83,.2)!important;border-radius:14px!important;background:rgba(234,146,83,.06)!important;text-align:left}
+#vexDrawer>.drawer-link>span:first-child{width:30px;height:30px;background:rgba(234,146,83,.16)!important;color:#ea9253!important;font-size:16px}
+#vexDrawer .drawer-link small{display:none}
+#vexDrawer .drawer-link strong{font:600 13px/1.3 'DM Sans',sans-serif}
+#vexDrawer>#drawerUploadNotes{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;min-height:60px;background:#ea9253!important;color:#1e1610!important}
+#vexDrawer>#drawerUploadNotes>span:first-child{background:#1e1610!important}
+#vexDrawer>#drawerUploadNotes strong{color:#1e1610}
+#vexDrawer .drawer-head small{color:#ea9253}
+</style>
+<script>
+(function(){var m=document.getElementById('quizGeneratorMount'),c=document.getElementById('quizGeneratorCard');if(m&&c)m.appendChild(c)})();
+</script>
+<style id="tf-footer">
+html body .site-footer{display:flex!important;flex-direction:column;align-items:stretch;gap:0!important;max-width:420px;margin:24px auto 0;padding:0 16px 24px!important;text-align:left}
+html body .site-footer .footer-separator{display:none!important}
+html body .site-footer>.about-trigger,html body .site-footer>.legal-trigger{display:flex!important;align-items:center;justify-content:space-between;width:100%;min-height:50px;margin:0!important;padding:0 4px!important;background:none!important;border:0!important;border-top:1px solid rgba(234,146,83,.2)!important;border-radius:0!important;box-shadow:none!important;color:inherit!important;font:500 14px/1.3 'DM Sans',sans-serif!important;letter-spacing:0!important;text-transform:none!important;cursor:pointer}
+html body .site-footer>.about-trigger::after,html body .site-footer>.legal-trigger::after{content:'';width:7px;height:7px;border-top:2px solid #ea9253;border-right:2px solid #ea9253;transform:rotate(45deg)}
+html body .site-footer>:last-child{border-bottom:1px solid rgba(234,146,83,.2)!important}
+</style>
+<style id="tf-pages">
+#vexTour{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:linear-gradient(transparent 30%,rgba(10,6,4,.85))!important}
+#vexTour .tour-card{border:0!important;border-top:3px solid #ea9253!important;border-radius:8px 8px 22px 22px!important;background:#1e1610!important;text-align:left}
+#vexTour .tour-icon{display:none!important}
+#vexTour h2{font:700 26px/1.15 'Space Grotesk',sans-serif!important;color:#fbf5ef!important}
+#vexTour .tour-bar{gap:4px}
+#vexTour p{color:#d8c7b8!important}
+#view-tools .tf-row{display:flex;align-items:center;gap:12px;width:100%;padding:13px 0;background:none;border:0;border-top:1px solid rgba(234,146,83,.25);color:inherit;text-align:left;cursor:pointer}
+#view-tools .tf-row span{flex:1}
+#view-tools .tf-row strong{display:block;font:600 15px 'Space Grotesk',sans-serif}
+#view-tools .tf-row small{display:block;margin-top:3px;font-size:12px;opacity:.7}
+#view-tools .tf-row:after{content:'';width:7px;height:7px;border-top:2px solid #ea9253;border-right:2px solid #ea9253;transform:rotate(45deg)}
+#aboutDialog .about-panel{text-align:left!important}
+#aboutDialog .about-symbol,#aboutDialog .about-kicker{display:none!important}
+#aboutDialog h2{font-size:40px!important;margin:8px 0 12px}
+#aboutDialog .about-copy{margin:0 0 18px}
+#aboutDialog .about-credit,#aboutDialog .vex-contact-mini{display:block;text-align:left;background:none!important;border:0!important;border-top:1px solid rgba(234,146,83,.25)!important;border-radius:0!important;padding:14px 0!important;margin:0!important}
+#aboutDialog .legal-about-link{display:block!important;width:100%;text-align:left;margin:0!important;padding:14px 0!important;background:none;border:0;border-top:1px solid rgba(234,146,83,.25)}
+#aboutDialog .about-done{width:100%;margin-top:14px}
+#aboutDialog .vex-own-note{font-size:11px;opacity:.7}
+</style>
+<script id="tf-tools">
+(function(){
+var view=document.getElementById('view-tools');if(!view)return;
+function q(s){return document.querySelector(s)}
+/* [name, what it does, page, study tab, target] ; page '' = press a menu button */
+var G={
+Focus:[['Focus timer','25, 15 or 5 minute sessions','command','','#timerDisplay'],['Custom intervals','Set your own focus and break times','progress','','#focusMinutesCustom'],['Daily focus goal','Sessions and minutes today','command','','#goalDone'],['Streaks','Keep your study days going','command','','#streakCount']],
+Plan:[['Focus list','Add, complete and clear tasks','command','','#taskList'],['Planner','A day-by-day study plan','planner'],['Review scheduling','Revisit topics before you forget','study','reviews']],
+Learn:[['Upload notes','Bring in your study material','','','#drawerUploadNotes'],['Flashcards','Make and flip cards','study','cards','#flashcard'],['Quiz generator','Quiz yourself on any topic','study','quiz','#quizTopic'],['Exam paper builder','Practice papers with answer key','study','exam','#buildPaper'],['PDF chapter navigator','Pick chapters and pages','study','exam','#usePdfPages'],['YouTube captions and transcription','Turn video or audio into notes','study','cards','#youtubeCaptionTool'],['Study helper','Hints and on-device AI chat','study','tutor'],['Socratic mode','Learn by answering questions','study','','#socraticModePanel'],['Mind maps','Connect ideas in your notes','study','','#buildMindMap'],['Paper notes','Handwritten-style pages','study','paper']],
+'Exam prep':[['Exam countdown','Days left to your exam','study','prep'],['Timed mock exam','Practise against the clock','study','prep'],['Mistake notebook','Collect and revisit errors','study','prep'],['Explain it back','Check you really understand','study','prep']],
+Track:[['Study analytics','Time, subjects and study health','progress'],['Test improvements','Compare your quiz scores','','','#drawerTestImprovements']],
+'App':[['Light or dark mode','Switch the look','','','#drawerLightDark'],['Export data','Download a backup','','','#drawerExportData'],['Import data','Restore a backup','','','#drawerImportData'],['Install app','Add to your home screen','','','#drawerInstallApp'],['Take the tour','A quick walkthrough','','','#drawerTour'],['Contact us','Feedback and bug reports','','','#drawerContact']]};
+function jump(f){
+  if(!f[2]){var m=q(f[4]);if(m)m.click();return}
+  var n=q('.nav-item[data-view="'+f[2]+'"]');if(n)n.click();
+  if(f[3]){var t=q('[data-study-tab="'+f[3]+'"]');if(t)t.click()}
+  setTimeout(function(){var el=f[4]&&q(f[4]);if(!el)return;
+    var pane=el.closest('.study-pane');if(pane&&!pane.classList.contains('selected')){var t=q('[data-study-tab="'+pane.id.replace('study-','')+'"]');if(t)t.click()}
+    el.scrollIntoView({block:'center'})},350);
+}
+function build(){
+  view.querySelectorAll('.feature-group').forEach(function(x){x.remove()});
+  Object.keys(G).forEach(function(k){var g=document.createElement('div');g.className='feature-group';
+    var h=document.createElement('h2');h.className='feature-group-title';h.textContent=k;g.appendChild(h);
+    G[k].forEach(function(f){var b=document.createElement('button');b.type='button';b.className='tf-row';
+      b.innerHTML='<span><strong></strong><small></small></span>';b.querySelector('strong').textContent=f[0];b.querySelector('small').textContent=f[1];
+      b.onclick=function(){jump(f)};g.appendChild(b)});view.appendChild(g)});
+}
+if(document.readyState==='complete')build();else addEventListener('load',build);
+})();
+</script>
 </body>
 </html>
