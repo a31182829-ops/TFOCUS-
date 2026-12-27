@@ -11299,5 +11299,24 @@ function build(){
 if(document.readyState==='complete')build();else addEventListener('load',build);
 })();
 </script>
+<style id="tf-fix">
+html body #quizGeneratorMount>#quizGeneratorCard{display:flex!important;flex-direction:column;opacity:1!important;transform:none!important}
+html body #taskForm{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:8px;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0 0 12px}
+html body #taskForm .add-symbol{display:none!important}
+html body #taskForm #taskInput{width:100%;min-width:0;height:48px;padding:0 14px!important;border:1px solid rgba(234,146,83,.4)!important;border-radius:12px!important;background:rgba(0,0,0,.2)!important}
+html body #taskForm .btn{height:48px;margin:0!important;padding:0 16px!important;border-radius:12px!important;box-shadow:none!important;white-space:nowrap}
+html body #view-study [role=tablist]{border-radius:16px!important;padding:6px!important;gap:6px!important}
+html body #view-study .study-tab{border-radius:11px!important;box-shadow:none!important}
+html body.light{background:#eceef1!important;color:#17191d!important}
+html body.light .surface,html body.light .bottom-nav,html body.light #vexDrawer{background:#fff!important;border:1px solid #cdd1d8!important;box-shadow:0 2px 6px rgba(20,25,35,.07)!important;color:#17191d!important}
+html body.light .surface .muted,html body.light .muted{color:#4b515b!important}
+html body.light #taskForm #taskInput,html body.light input:not([type=checkbox]):not([type=radio]),html body.light textarea,html body.light select{background:#fff!important;color:#17191d!important;border:1px solid #aab0ba!important}
+html body.light .empty-state,html body.light #taskEmpty{background:#f5f6f8!important;border-color:#c3c8d0!important}
+html body.light .btn-primary{background:#c2560f!important;color:#fff!important}
+html body.light #view-study [role=tablist]{background:#dde0e5!important;border:0!important}
+html body.light .study-tab:not(.selected){background:transparent!important;border-color:transparent!important;color:#30343b!important}
+html body.light .study-tab.selected{background:#fff!important;color:#a4470a!important}
+html body.light .site-footer>*{color:#17191d!important}
+</style>
 </body>
 </html>
