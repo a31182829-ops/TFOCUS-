@@ -28,7 +28,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="TFOCUS" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/touch-icon.png" />
+    <link rel="apple-touch-icon" href="/tfocus-icon-192.png" />
+    <link rel="icon" type="image/svg+xml" href="/tfocus-icon.svg" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%238f83ff'/%3E%3Cstop offset='1' stop-color='%2370e6d6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='19' fill='%23101322'/%3E%3Cpath d='M14 15h36v10H37v26H27V25H14z' fill='url(%23g)'/%3E%3C/svg%3E" />
     <!-- Fonts loaded outside theme stylesheets so they never drop when a theme media query is disabled -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -2702,8 +2704,7 @@
     <!-- All styles are inline in this file. -->
     <!-- Removed stale Vite bundle reference; bundle is absent from repository. -->
     <!-- Removed stale Vite stylesheet reference; styles are embedded in this standalone page. -->
-      <link rel="icon" type="image/png" sizes="48x48" href="/favicon.png" />
-</head>
+  </head>
   <body>
     <div id="vexIntroScreen" role="status" aria-label="TFOCUS is loading">
       <div class="vex-intro-card">
@@ -3055,26 +3056,18 @@
                   <p class="muted small" id="textbookStatus" role="status">Choose notes files or scan textbook photos. OCR runs in your browser; imported text is editable in your notes.</p>
                 </div>
                 <section class="surface" id="youtubeCaptionTool" style="margin-top:14px;padding:18px">
-                  <div class="upload-copy"><strong>▶ Import video or audio</strong><p class="muted small">Use YouTube captions, a CORS-enabled direct media URL, or transcribe an audio/video file locally in your browser.</p></div>
-                  <label for="youtubeCaptionUrl" style="display:block;margin-top:12px">VIDEO / AUDIO URL</label>
-                  <input id="youtubeCaptionUrl" type="url" inputmode="url" placeholder="YouTube link or direct .mp4 / .mp3 media URL" autocomplete="off" style="width:100%;margin:7px 0 10px">
-                  <div class="upload-actions" style="display:flex;gap:8px;flex-wrap:wrap">
-                    <button class="btn btn-primary" id="getYoutubeCaptions" type="button">Get captions / transcribe URL</button>
-                    <button class="btn btn-outline" id="importYoutubeCaptions" type="button" disabled>Import into notes</button>
-                  </div>
-                  <p class="muted small" id="youtubeCaptionStatus" role="status" aria-live="polite" style="margin-top:10px">YouTube: imports published captions. Direct audio/video file URLs: Whisper transcribes locally if the host allows browser access (CORS).</p>
-                  <label for="youtubeCaptionText" style="display:block;margin-top:10px">EDITABLE CAPTION TEXT</label>
-                  <textarea id="youtubeCaptionText" rows="6" placeholder="Extracted captions or transcription will appear here..." style="width:100%;margin-top:7px" disabled></textarea>
-                  <div class="vex-transcribe-divider"><span>OR TRANSCRIBE A FILE</span></div>
-                  <div class="vex-transcribe-panel">
-                    <div class="vex-transcribe-copy"><strong>Local speech-to-text</strong><span>No Llama or API key. Whisper Tiny downloads once to your browser, then transcribes on this device. Direct media URLs must allow browser access.</span></div>
-                    <input id="vexMediaFile" type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.webm,.mp4,.mov" hidden>
+                  <div class="upload-copy"><strong>▶ Local audio / video transcription</strong><p class="muted small">Choose an audio or video file. Whisper Tiny transcribes it locally in your browser; no YouTube captions or URL extraction.</p></div>
+                  <div class="vex-transcribe-panel" style="margin-top:14px">
+                    <div class="vex-transcribe-copy"><strong>Whisper Tiny · On-device speech-to-text</strong><span>No Llama or API key. The Whisper Tiny model downloads once to your browser, then transcribes your selected file on this device.</span></div>
                     <div class="vex-transcribe-actions">
-                      <label class="btn btn-outline" for="vexMediaFile">Choose audio / video</label>
+                      <input id="vexMediaFile" type="file" accept="audio/*,video/*" style="width:100%">
+                      <span id="vexMediaFileName" class="muted small">No file selected</span>
                       <button class="btn btn-primary" id="vexTranscribeFile" type="button" disabled>Transcribe file</button>
                     </div>
-                    <div class="vex-file-name muted small" id="vexMediaFileName">No file selected</div>
-                    <p class="muted small" id="vexTranscribeStatus" role="status" aria-live="polite">Runs on this device. First use downloads the Whisper Tiny model (may be a large download); speed depends on your device.</p>
+                    <p class="muted small" id="vexTranscribeStatus" role="status" aria-live="polite" style="margin-top:10px">Runs on this device. First use downloads Whisper Tiny; speed depends on your device.</p>
+                    <label for="youtubeCaptionText" style="display:block;margin-top:12px">TRANSCRIPT</label>
+                    <textarea id="youtubeCaptionText" rows="6" placeholder="Your transcript will appear here..." style="width:100%;margin-top:7px" disabled></textarea>
+                    <button class="btn btn-outline" id="importYoutubeCaptions" type="button" disabled style="margin-top:10px">Import transcript into notes</button>
                   </div>
                 </section>
                 <div class="generator-footer">
@@ -3572,7 +3565,7 @@
               <section class="terms-section"><h3>06 · Features and Updates</h3><p>TFOCUS may receive updates, improvements, new features or changes over time. Some features may occasionally be unavailable.</p></section>
               <section class="terms-section"><h3>07 · Copyright</h3><p>Please respect the copyright of textbooks, notes, images and other educational materials. Do not redistribute copyrighted materials without permission.</p></section>
               <section class="terms-section"><h3>08 · Agreement Changes</h3><p>These terms may be updated as TFOCUS develops. The latest version will be available on this page.</p></section>
-              <section class="terms-section" id="privacySection"><h3>09 · Privacy Policy</h3><p><em>Last updated December 6, 2026. Also available as a web page at <a href="/privacy">tfocus.vercel.app/privacy</a>.</em></p><p style="margin-top:10px"><strong>The short version.</strong> There is no account, no ads, and we do not sell or share your information. Your study data stays in your browser on your own device. We only hold information if you post a public review or send us an email.</p><p style="margin-top:10px"><strong>Who runs TFOCUS.</strong> TFOCUS is an independent project made and run by Aadi (&ldquo;we&rdquo;, &ldquo;us&rdquo;). For any privacy question or request, email <a href="mailto:001tfocus@gmail.com">001tfocus@gmail.com</a>.</p><p style="margin-top:10px"><strong>What stays on your device.</strong> Your notes, flashcards, planner tasks, review topics, quiz scores, progress, colour theme, the optional name you type in the menu, and your settings are saved in your browser&rsquo;s local storage on this device. They are not sent to our servers and we cannot see them. Clearing your browser&rsquo;s site data deletes them. Backup files you export stay wherever you save them.</p><p style="margin-top:10px"><strong>Local AI (Llama 3.2).</strong> Llama runs in your browser. Your notes and questions are processed on your device and are not sent to us or to an AI company. The first time you load it, the AI library and the model files (about 1 GB) are downloaded from public hosts such as jsDelivr, Hugging Face and GitHub, which can see your IP address and browser details like any website you visit. Llama is made by Meta and is used under the Llama 3.2 Community License.</p><p style="margin-top:10px"><strong>PDFs, files and photos.</strong> Text files and PDFs you add are read inside your browser and are not uploaded to us. PDF reading uses the pdf.js library, which is loaded from cdnjs (Cloudflare). Photo scanning uses Tesseract.js in your browser. Photos are processed locally and are not uploaded to TFOCUS; the OCR engine and language data are downloaded from jsDelivr on first use.</p><p style="margin-top:10px"><strong>YouTube captions.</strong> If you use the YouTube caption importer, the video ID from the link is sent to the TFOCUS server so it can request captions that YouTube makes available. The returned caption text is shown in your browser; it is not saved by TFOCUS unless you choose to add it to your on-device notes.</p><p style="margin-top:10px"><strong>Public reviews (only if you post one).</strong> If you leave a review, we store your star rating, review text, optional display name and the date. Reviews are public, so please do not include your full name, school, phone number or email in one.</p><p style="margin-top:10px">To limit spam and duplicate reviews we also store a one-way scrambled code (a salted hash) made from your connection and browser type. We do not store your IP address itself. These codes expire after 1 hour for rate limiting and after 30 days for the one-review limit, and the codes of people who report a review are kept with that review&rsquo;s report record.</p><p style="margin-top:10px">A random delete code is saved on your device so you can delete your own review. Reviews are kept in a hosted database service (Upstash Redis) and may be hidden after reports or moderation.</p><p style="margin-top:10px"><strong>Hosting, visit statistics and fonts.</strong> TFOCUS is hosted on Vercel, which, like any web host, processes standard technical information (such as IP address, browser and pages requested) to deliver and secure the site. We use Vercel Web Analytics and Speed Insights to count visits and measure page speed (pages viewed, device type, country). They do not receive your notes, flashcards or scores. Page fonts are loaded from Google Fonts, so Google can see your IP address and browser when they load. The handwriting fonts for the Paper Notes tool are loaded from Google Fonts only when you use that tool.</p><p style="margin-top:10px"><strong>Cookies and ads.</strong> We do not use advertising or tracking cookies, we do not show ads, and we do not sell or share your information for advertising. TFOCUS uses your browser&rsquo;s local storage only for the features described above.</p><p style="margin-top:10px"><strong>Emails you send us.</strong> If you email <a href="mailto:001tfocus@gmail.com">001tfocus@gmail.com</a>, we receive your email address and message through Gmail and use them only to reply and to improve TFOCUS. Please never send passwords or private login details. We keep emails only as long as needed for support or security follow-up.</p><p style="margin-top:10px"><strong>Students and children.</strong> TFOCUS is built for students, including people under 18. It does not ask for an account, an email address or your age. If you are under 18, please ask a parent, guardian or teacher before posting a review or emailing us. A parent or guardian can email us to have a review or message removed.</p><p style="margin-top:10px"><strong>Your choices and rights.</strong> You can delete your on-device data at any time by clearing site data in your browser. You can delete your own review from the Reviews page on the device you posted it from, or email us the review text and we will remove it. You can email us to ask what we hold about you, or to have it corrected or deleted.</p><p style="margin-top:10px">Depending on where you live, for example under India&rsquo;s Digital Personal Data Protection Act, 2023 or the EU&rsquo;s GDPR, you may have additional rights. Email us and we will respond as the law requires.</p><p style="margin-top:10px"><strong>Security and where data goes.</strong> The site is served over HTTPS and review administration is protected by a secret token. No online service is perfectly secure, and we make no claim that TFOCUS is certified or verified by any third party. Services we rely on (Vercel, Upstash, Google, Cloudflare, jsDelivr, Hugging Face and GitHub) may process data in countries other than yours.</p><p style="margin-top:10px"><strong>Changes to this policy.</strong> We may update this policy as TFOCUS changes. The date at the top shows when it was last updated, and the latest version is always at tfocus.vercel.app/privacy and in the app under Terms &amp; Agreement.</p></section>
+              <section class="terms-section" id="privacySection"><h3>09 · Privacy Policy</h3><p><em>Last updated December 6, 2026. Also available as a web page at <a href="/privacy">tfocus.vercel.app/privacy</a>.</em></p><p style="margin-top:10px"><strong>The short version.</strong> There is no account, no ads, and we do not sell or share your information. Your study data stays in your browser on your own device. We only hold information if you post a public review or send us an email.</p><p style="margin-top:10px"><strong>Who runs TFOCUS.</strong> TFOCUS is an independent project made and run by Aadi (&ldquo;we&rdquo;, &ldquo;us&rdquo;). For any privacy question or request, email <a href="mailto:001tfocus@gmail.com">001tfocus@gmail.com</a>.</p><p style="margin-top:10px"><strong>What stays on your device.</strong> Your notes, flashcards, planner tasks, review topics, quiz scores, progress, colour theme, the optional name you type in the menu, and your settings are saved in your browser&rsquo;s local storage on this device. They are not sent to our servers and we cannot see them. Clearing your browser&rsquo;s site data deletes them. Backup files you export stay wherever you save them.</p><p style="margin-top:10px"><strong>Local AI (Llama 3.2).</strong> Llama runs in your browser. Your notes and questions are processed on your device and are not sent to us or to an AI company. The first time you load it, the AI library and the model files (about 1 GB) are downloaded from public hosts such as jsDelivr, Hugging Face and GitHub, which can see your IP address and browser details like any website you visit. Llama is made by Meta and is used under the Llama 3.2 Community License.</p><p style="margin-top:10px"><strong>PDFs, files and photos.</strong> Text files and PDFs you add are read inside your browser and are not uploaded to us. PDF reading uses the pdf.js library, which is loaded from cdnjs (Cloudflare). Photo scanning uses Tesseract.js in your browser. Photos are processed locally and are not uploaded to TFOCUS; the OCR engine and language data are downloaded from jsDelivr on first use.</p><p style="margin-top:10px"><strong>Public reviews (only if you post one).</strong> If you leave a review, we store your star rating, review text, optional display name and the date. Reviews are public, so please do not include your full name, school, phone number or email in one.</p><p style="margin-top:10px">To limit spam and duplicate reviews we also store a one-way scrambled code (a salted hash) made from your connection and browser type. We do not store your IP address itself. These codes expire after 1 hour for rate limiting and after 30 days for the one-review limit, and the codes of people who report a review are kept with that review&rsquo;s report record.</p><p style="margin-top:10px">A random delete code is saved on your device so you can delete your own review. Reviews are kept in a hosted database service (Upstash Redis) and may be hidden after reports or moderation.</p><p style="margin-top:10px"><strong>Hosting, visit statistics and fonts.</strong> TFOCUS is hosted on Vercel, which, like any web host, processes standard technical information (such as IP address, browser and pages requested) to deliver and secure the site. We use Vercel Web Analytics and Speed Insights to count visits and measure page speed (pages viewed, device type, country). They do not receive your notes, flashcards or scores. Page fonts are loaded from Google Fonts, so Google can see your IP address and browser when they load. The handwriting fonts for the Paper Notes tool are loaded from Google Fonts only when you use that tool.</p><p style="margin-top:10px"><strong>Cookies and ads.</strong> We do not use advertising or tracking cookies, we do not show ads, and we do not sell or share your information for advertising. TFOCUS uses your browser&rsquo;s local storage only for the features described above.</p><p style="margin-top:10px"><strong>Emails you send us.</strong> If you email <a href="mailto:001tfocus@gmail.com">001tfocus@gmail.com</a>, we receive your email address and message through Gmail and use them only to reply and to improve TFOCUS. Please never send passwords or private login details. We keep emails only as long as needed for support or security follow-up.</p><p style="margin-top:10px"><strong>Students and children.</strong> TFOCUS is built for students, including people under 18. It does not ask for an account, an email address or your age. If you are under 18, please ask a parent, guardian or teacher before posting a review or emailing us. A parent or guardian can email us to have a review or message removed.</p><p style="margin-top:10px"><strong>Your choices and rights.</strong> You can delete your on-device data at any time by clearing site data in your browser. You can delete your own review from the Reviews page on the device you posted it from, or email us the review text and we will remove it. You can email us to ask what we hold about you, or to have it corrected or deleted.</p><p style="margin-top:10px">Depending on where you live, for example under India&rsquo;s Digital Personal Data Protection Act, 2023 or the EU&rsquo;s GDPR, you may have additional rights. Email us and we will respond as the law requires.</p><p style="margin-top:10px"><strong>Security and where data goes.</strong> The site is served over HTTPS and review administration is protected by a secret token. No online service is perfectly secure, and we make no claim that TFOCUS is certified or verified by any third party. Services we rely on (Vercel, Upstash, Google, Cloudflare, jsDelivr, Hugging Face and GitHub) may process data in countries other than yours.</p><p style="margin-top:10px"><strong>Changes to this policy.</strong> We may update this policy as TFOCUS changes. The date at the top shows when it was last updated, and the latest version is always at tfocus.vercel.app/privacy and in the app under Terms &amp; Agreement.</p></section>
               <section class="terms-section" id="ownershipSection"><h3>10 · Ownership &amp; Support</h3><p><strong>Ownership.</strong> TFOCUS, including its name, design and code, is created and owned by Aadi. &copy; 2026 Aadi. The notes, flashcards and files you add are yours, and we claim no rights over them.</p><p style="margin-top:10px"><strong>Proprietary licence.</strong> The TFOCUS source code, design and assets are proprietary. All rights are reserved by Aadi. You may not copy, modify, distribute, sublicense or use the code outside this app without written permission. The TFOCUS name, logo and intro videos are protected. Third-party tools and models, such as WebLLM, pdf.js and Llama 3.2, keep their own licences (see LICENSE-THIRD-PARTY.txt in the project files).</p><p style="margin-top:10px"><strong>Independent project.</strong> TFOCUS is an independent project. It is not affiliated with, endorsed by or sponsored by Meta, Vercel, Google or VEX Robotics. Llama is a model made by Meta and is used under its own licence.</p><p style="margin-top:10px"><strong>Support.</strong> Support is by email at <a href="mailto:001tfocus@gmail.com">001tfocus@gmail.com</a> for bugs, feedback, feature ideas, privacy requests and security reports. Please include your device, browser, what happened and a screenshot if you can, and never include passwords. Please report security problems privately by email rather than posting them publicly.</p><p style="margin-top:10px">TFOCUS is run by one person, so we reply as soon as we can. There is no phone or live-chat support.</p></section>
               <section class="terms-section"><h3>11 · Final Note</h3><p>TFOCUS is built to make studying simpler, smarter and more organized. Thank you for being part of the TFOCUS learning community.</p></section>
             </div>
@@ -9686,100 +9679,7 @@ body.light .recall-btn.good:not(.vex-drawer *) { color: color-mix(in srgb, var(-
 .terms-section a { color: inherit; font-weight: 700; text-underline-offset: 2px; }
 </style>
 
-<script id="vex-youtube-caption-import">
-(function () {
-  'use strict';
-  var $ = function (id) { return document.getElementById(id); };
-  var urlInput = $('youtubeCaptionUrl');
-  var getBtn = $('getYoutubeCaptions');
-  var importBtn = $('importYoutubeCaptions');
-  var output = $('youtubeCaptionText');
-  var status = $('youtubeCaptionStatus');
-  if (!urlInput || !getBtn || !output || !status) return;
 
-  function videoId(value) {
-    try {
-      var u = new URL(value.trim());
-      var host = u.hostname.replace(/^www\./, '').toLowerCase();
-      if (host === 'youtu.be') return u.pathname.split('/').filter(Boolean)[0] || '';
-      if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com') {
-        if (u.pathname === '/watch') return u.searchParams.get('v') || '';
-        var m = u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{11})/);
-        return m ? m[1] : '';
-      }
-    } catch (e) {}
-    return '';
-  }
-  function isDirectMedia(url, type) {
-    return /^\s*(audio|video)\//i.test(type || '') || /\.(mp4|m4v|mov|webm|mp3|wav|m4a|ogg|aac|flac)(?:$|[?#])/i.test(url);
-  }
-  function safePublicHttpsUrl(raw) {
-    var u = new URL(raw.trim());
-    if (u.protocol !== 'https:' || u.username || u.password) throw new Error('Use a public HTTPS media URL without a username or password.');
-    var h = u.hostname.toLowerCase();
-    if (h === 'localhost' || h === '127.0.0.1' || h === '::1' || /^10\./.test(h) || /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h)) throw new Error('Private network URLs are not supported.');
-    return u;
-  }
-  async function getYoutube(id) {
-    status.textContent = 'Checking YouTube for published captions…';
-    var response = await fetch('/api/youtube-transcript', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ videoId: id })
-    });
-    var data = await response.json().catch(function () { return {}; });
-    if (!response.ok) throw new Error(data.error || 'No captions could be retrieved. This YouTube link needs available captions.');
-    var transcript = (data.transcript || '').trim();
-    if (!transcript) throw new Error('No readable captions were found for this YouTube video.');
-    output.value = transcript; output.disabled = false; importBtn.disabled = false;
-    status.textContent = 'YouTube captions loaded (' + (data.language || 'language not specified') + '). Review and edit them, then import into notes.';
-  }
-  async function getDirectMedia(raw) {
-    var u = safePublicHttpsUrl(raw);
-    status.textContent = 'Connecting to the media URL…';
-    var response, blob, cached = window.VEXMediaBlobCache && window.VEXMediaBlobCache.get(u.toString());
-    var type = '';
-    if (cached) { blob = cached.blob; type = cached.type || ''; status.textContent = 'Using the media already loaded in this session…'; }
-    else {
-      try { response = await fetch(u.toString(), { method: 'GET', mode: 'cors', credentials: 'omit' }); }
-      catch (e) { throw new Error('This host blocks browser access (CORS), or the link is a webpage rather than a direct media file. Use a direct .mp4/.mp3 URL with CORS enabled, or upload the file.'); }
-      if (!response.ok) throw new Error('The media host returned HTTP ' + response.status + '. Check that the link is public and still available.');
-      type = (response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
-      if (!isDirectMedia(u.pathname, type)) throw new Error('That link does not appear to be a direct audio/video file. YouTube links use captions; other video pages are not supported as direct media URLs.');
-      blob = await response.blob();
-      if (window.VEXMediaBlobCache) window.VEXMediaBlobCache.set(u.toString(), {blob:blob,type:type});
-    }
-    if (!blob.size) throw new Error('The media URL returned an empty file.');
-    if (blob.size > 250 * 1024 * 1024) throw new Error('Media is over 250 MB. Please use a smaller file.');
-    var video = type.indexOf('video/') === 0 || /\.(mp4|m4v|mov|webm)(?:$|[?#])/i.test(u.pathname);
-    status.textContent = 'Media loaded. Starting local Whisper transcription…';
-    if (!window.VEXTranscribeFromBlob) throw new Error('The local Whisper engine is not ready. Refresh the page and try again.');
-    await window.VEXTranscribeFromBlob(blob, u.pathname.split('/').pop() || 'linked media', video, 'url|' + u.toString());
-  }
-
-  getBtn.addEventListener('click', async function () {
-    var raw = urlInput.value.trim();
-    if (!raw) { status.textContent = 'Paste a YouTube link or a direct audio/video file URL.'; return; }
-    getBtn.disabled = true; importBtn.disabled = true; output.disabled = true; output.value = '';
-    try {
-      var id = videoId(raw);
-      if (id && /^[\w-]{11}$/.test(id)) await getYoutube(id);
-      else await getDirectMedia(raw);
-    } catch (err) {
-      status.textContent = err && err.message ? err.message : 'Could not process this video/audio URL.';
-    } finally { getBtn.disabled = false; }
-  });
-
-  importBtn.addEventListener('click', function () {
-    var transcript = output.value.trim();
-    var notes = $('notesInput');
-    if (!transcript || !notes) { status.textContent = 'There is no transcript text to import yet.'; return; }
-    notes.value = notes.value.trim() ? notes.value.trim() + '\n\n' + transcript : transcript;
-    notes.dispatchEvent(new Event('input', { bubbles: true }));
-    status.textContent = 'Transcript added to your notes. You can now make flashcards or quizzes.';
-    notes.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  });
-})();
-</script>
 
 <style id="vex-media-transcription-styles">
 #youtubeCaptionTool{border:1px solid rgba(234,146,83,.22)!important;border-radius:20px;background:linear-gradient(145deg,rgba(37,26,19,.94),rgba(23,16,12,.98));box-shadow:0 14px 38px rgba(0,0,0,.16)}
