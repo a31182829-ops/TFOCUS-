@@ -3306,23 +3306,20 @@
                 <form id="socraticForm" class="chat-form"><input id="socraticAnswer" maxlength="500" placeholder="Your answer..." aria-label="Your answer" /><button class="btn btn-outline" type="submit">Reply</button></form>
                 <button class="text-button" id="socraticHint" type="button">Give me a hint</button>
               </article>
-              <article class="surface exam-tool">
-                <span class="section-kicker">LOCAL AI · WEBLLM</span>
-                <h3>Llama 3.2 1B on this device</h3>
-                <p class="muted small"><strong>⚠️ WARNING — FIRST-TIME DOWNLOAD:</strong> Llama may need to download about <strong>1.3 GB</strong>. Use Wi-Fi and check that your device has enough data and free storage. The actual requirement can vary by browser and model files. <strong>If Llama cannot download or run on your device, use Focus Buddy in Study Helper instead.</strong> Focus Buddy is the built-in fallback and does not require downloading the Llama model.</p>
-                <p class="muted small" id="llamaAttribution"><strong>Built with Llama</strong> · TFOCUS uses Llama 3.2 under Meta's Llama 3.2 Community License. <a href="https://github.com/meta-llama/llama-models/blob/main/models/llama3_2/LICENSE" target="_blank" rel="noopener noreferrer">Read the official license</a>.</p>
-                <div class="local-ai-actions">
+              <article class="tf-chat surface exam-tool">
+<h3>Llama 3.2 1B on this device</h3>
+<div id="localAiStatus" class="exam-status" role="status">Not loaded yet. Status and download progress will appear here.</div>
+<div class="local-ai-actions">
                   <button class="btn btn-outline btn-wide" id="loadLocalAi" type="button">Load Llama 3.2 1B locally</button>
                   <button class="btn btn-outline btn-wide" id="cancelLocalAi" type="button" hidden>Cancel download</button>
                   <button class="btn btn-outline btn-wide" id="openFocusBuddyFallback" type="button">Use Focus Buddy in Study Helper</button>
                 </div>
-                <div id="localAiStatus" class="exam-status" role="status">Not loaded yet. Status and download progress will appear here.</div>
-                <p class="muted small"><strong>Connected study context:</strong> When you ask the local AI, it can read your current visible quiz or exam paper, current flashcard, notes, saved planner/review items and recent quiz results on this device. It does not monitor activity in the background; ask for help while the activity is open. Textbook-specific answers depend on the notes you provide.</p>
-                <label for="localAiPrompt">Ask local AI</label><textarea id="localAiPrompt" rows="3" maxlength="1200" placeholder="Ask a question about your uploaded notes..."></textarea>
-                <button class="btn btn-primary btn-wide" id="askLocalAi" type="button" disabled>Ask local model</button>
-                <div id="localAiOutput" class="exam-output" aria-live="polite"></div>
-                <p class="muted small">Model and WebLLM licenses/attributions apply. Local inference does not mean the app can guarantee every device or every use is risk-free.</p>
-              </article>
+<div id="localAiOutput" class="tf-log" aria-live="polite"></div>
+<div class="tf-compose"><textarea id="localAiPrompt" rows="1" maxlength="1200" aria-label="Message Llama" placeholder="Message Llama…"></textarea>
+<button class="btn btn-primary" id="askLocalAi" type="button" aria-label="Send" disabled>↑</button></div>
+<p class="muted small" id="llamaAttribution"><strong>Built with Llama</strong> · TFOCUS uses Llama 3.2 under Meta's Llama 3.2 Community License. <a href="https://github.com/meta-llama/llama-models/blob/main/models/llama3_2/LICENSE" target="_blank" rel="noopener noreferrer">Read the official license</a>.</p>
+<details><summary>Download size, privacy and limits (about 1.3 GB first time)</summary><p class="muted small"><strong>⚠️ WARNING — FIRST-TIME DOWNLOAD:</strong> Llama may need to download about <strong>1.3 GB</strong>. Use Wi-Fi and check that your device has enough data and free storage. The actual requirement can vary by browser and model files. <strong>If Llama cannot download or run on your device, use Focus Buddy in Study Helper instead.</strong> Focus Buddy is the built-in fallback and does not require downloading the Llama model.</p><p class="muted small"><strong>Connected study context:</strong> When you ask the local AI, it can read your current visible quiz or exam paper, current flashcard, notes, saved planner/review items and recent quiz results on this device. It does not monitor activity in the background; ask for help while the activity is open. Textbook-specific answers depend on the notes you provide.</p><p class="muted small">Model and WebLLM licenses/attributions apply. Local inference does not mean the app can guarantee every device or every use is risk-free.</p></details>
+</article>
               <article class="surface exam-tool">
                 <span class="section-kicker">STUDY ANALYTICS</span>
                 <h3>Your patterns, not pressure</h3>
@@ -8571,28 +8568,36 @@ html body .empty-state{border:1px dashed var(--line);border-radius:var(--vx2-r-m
       }
       askBtn.disabled = true;
       setStatus('Thinking locally…');
-      if (outEl) outEl.textContent = '';
+      function bubble(who, text) {
+        var d = document.createElement('div');
+        d.className = 'tf-msg tf-' + who;
+        d.textContent = text;
+        outEl.appendChild(d);
+        outEl.scrollTop = outEl.scrollHeight;
+        return d;
+      }
+      bubble('me', q);
+      var reply = bubble('ai', 'Thinking…');
+      promptEl.value = '';
       var notes = notesText().slice(0, 3500);
       var sys = notes
         ? 'You are a concise study tutor. Prefer the student notes when relevant. If notes do not cover it, say so and answer carefully.\n\nNotes:\n' + notes
         : 'You are a concise study tutor for school students. Keep answers clear and structured.';
-      chat([{ role: 'system', content: sys }, { role: 'user', content: q }], { max_tokens: 700 })
+      var turns = askBtn.tfTurns || (askBtn.tfTurns = []);
+      chat([{ role: 'system', content: sys }].concat(turns.slice(-4), [{ role: 'user', content: q }]), { max_tokens: 700 })
         .then(function (ans) {
-          if (outEl) {
-            outEl.replaceChildren();
-            var p = document.createElement('div');
-            p.className = 'exam-question';
-            p.style.whiteSpace = 'pre-wrap';
-            p.textContent = ans || '(empty reply)';
-            outEl.appendChild(p);
-          }
-          setStatus('Done.');
+          reply.textContent = ans || '(empty reply)';
+          turns.push({ role: 'user', content: q }, { role: 'assistant', content: ans.slice(0, 1200) });
+          setStatus('Ready.');
         })
         .catch(function (err) {
-          setStatus(err.message || 'Ask failed.');
+          reply.textContent = err.message || 'Ask failed.';
+          promptEl.value = q;
+          setStatus('That did not work.');
         })
         .finally(function () {
           askBtn.disabled = false;
+          outEl.scrollTop = outEl.scrollHeight;
         });
     });
   }
@@ -11276,7 +11281,7 @@ function q(s){return document.querySelector(s)}
 var G={
 Focus:[['Focus timer','25, 15 or 5 minute sessions','command','','#timerDisplay'],['Custom intervals','Set your own focus and break times','progress','','#focusMinutesCustom'],['Daily focus goal','Sessions and minutes today','command','','#goalDone'],['Streaks','Keep your study days going','command','','#streakCount']],
 Plan:[['Focus list','Add, complete and clear tasks','command','','#taskList'],['Planner','A day-by-day study plan','planner'],['Review scheduling','Revisit topics before you forget','study','reviews']],
-Learn:[['Upload notes','Bring in your study material','','','#drawerUploadNotes'],['Flashcards','Make and flip cards','study','cards','#flashcard'],['Quiz generator','Quiz yourself on any topic','study','quiz','#quizTopic'],['Exam paper builder','Practice papers with answer key','study','exam','#buildPaper'],['PDF chapter navigator','Pick chapters and pages','study','exam','#usePdfPages'],['YouTube captions and transcription','Turn video or audio into notes','study','cards','#youtubeCaptionTool'],['Study helper','Hints and on-device AI chat','study','tutor'],['Socratic mode','Learn by answering questions','study','','#socraticModePanel'],['Mind maps','Connect ideas in your notes','study','','#buildMindMap'],['Paper notes','Handwritten-style pages','study','paper']],
+Learn:[['Upload notes','Bring in your study material','','','#drawerUploadNotes'],['Flashcards','Make and flip cards','study','cards','#flashcard'],['Quiz generator','Quiz yourself on any topic','study','quiz','#quizTopic'],['Exam paper builder','Practice papers with answer key','study','exam','#buildPaper'],['PDF chapter navigator','Pick chapters and pages','study','exam','#usePdfPages'],['YouTube captions and transcription','Turn video or audio into notes','study','cards','#youtubeCaptionTool'],['Study helper','Hints and study help','study','tutor'],['Llama 3.2 AI chat','Runs on your device','study','tools','#loadLocalAi'],['Socratic mode','Learn by answering questions','study','','#socraticModePanel'],['Mind maps','Connect ideas in your notes','study','','#buildMindMap'],['Paper notes','Handwritten-style pages','study','paper']],
 'Exam prep':[['Exam countdown','Days left to your exam','study','prep'],['Timed mock exam','Practise against the clock','study','prep'],['Mistake notebook','Collect and revisit errors','study','prep'],['Explain it back','Check you really understand','study','prep']],
 Track:[['Study analytics','Time, subjects and study health','progress'],['Test improvements','Compare your quiz scores','','','#drawerTestImprovements']],
 'App':[['Light or dark mode','Switch the look','','','#drawerLightDark'],['Export data','Download a backup','','','#drawerExportData'],['Import data','Restore a backup','','','#drawerImportData'],['Install app','Add to your home screen','','','#drawerInstallApp'],['Take the tour','A quick walkthrough','','','#drawerTour'],['Contact us','Feedback and bug reports','','','#drawerContact']]};
@@ -11286,6 +11291,7 @@ function jump(f){
   if(f[3]){var t=q('[data-study-tab="'+f[3]+'"]');if(t)t.click()}
   setTimeout(function(){var el=f[4]&&q(f[4]);if(!el)return;
     var pane=el.closest('.study-pane');if(pane&&!pane.classList.contains('selected')){var t=q('[data-study-tab="'+pane.id.replace('study-','')+'"]');if(t)t.click()}
+    var a=el.closest('.vex-tool-off');if(a)[].forEach.call(a.parentNode._bar.children,function(c){if(c._art===a)c.click()});
     el.scrollIntoView({block:'center'})},350);
 }
 function build(){
@@ -11327,6 +11333,25 @@ html body.light #vexDrawer #drawerNameSave{background:#17191d!important;color:#f
 html body.light #vexDrawer>#drawerUploadNotes{background:#ea9253!important}
 html body.light #vexDrawer>.drawer-link>span:first-child{-webkit-text-fill-color:#b9540f!important;color:#b9540f!important}
 html body.light #vexDrawer>#drawerUploadNotes>span:first-child{-webkit-text-fill-color:#ea9253!important;color:#ea9253!important}
+</style>
+<style id="tf-chat">
+html body .tf-chat{display:flex!important;flex-direction:column;gap:10px;padding:16px!important}
+html body .tf-chat.vex-tool-off{display:none!important}
+html body .tf-chat h3{margin:0;font-size:17px}
+html body .tf-chat #localAiStatus{margin:0;padding:0!important;background:none!important;border:0!important;font-size:12px;opacity:.75}
+.tf-chat .local-ai-actions{display:flex;flex-wrap:wrap;gap:8px}
+.tf-chat .local-ai-actions .btn{flex:1 1 100%;font-size:12px;min-height:40px;white-space:normal}
+.tf-chat a{color:#ea9253}
+.tf-chat .local-ai-actions [hidden]{display:none!important}
+.tf-log{display:flex;flex-direction:column;gap:8px;height:46vh;overflow-y:auto;padding:12px 0;border-block:1px solid rgba(234,146,83,.25)}
+.tf-log:empty::before{content:'Ask about your notes, a quiz question or anything you are studying.';margin:auto;max-width:220px;text-align:center;font-size:13px;opacity:.6}
+.tf-msg{max-width:85%;padding:10px 14px;border-radius:18px;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.tf-me{align-self:flex-end;background:#ea9253;color:#1e1610;border-bottom-right-radius:4px}
+.tf-ai{align-self:flex-start;background:rgba(127,127,127,.18);border-bottom-left-radius:4px}
+.tf-compose{display:flex;gap:8px;align-items:flex-end}
+html body .tf-compose textarea{flex:1;min-width:0;height:46px;min-height:46px;max-height:110px;resize:none;margin:0;padding:12px 16px;border-radius:23px!important}
+html body .tf-compose .btn{width:46px;height:46px;min-height:46px;padding:0!important;margin:0;border-radius:50%!important;font-size:20px}
+.tf-chat #llamaAttribution,.tf-chat details{margin:0;font-size:11px}
 </style>
 </body>
 </html>
