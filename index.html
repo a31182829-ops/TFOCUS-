@@ -2706,20 +2706,9 @@
     <!-- Removed stale Vite stylesheet reference; styles are embedded in this standalone page. -->
   </head>
   <body>
-    <div id="vexIntroScreen" role="status" aria-label="TFOCUS is loading">
-      <div class="vex-intro-card">
-        <div class="vex-intro-media">
-          <video id="vexIntroVideo" autoplay muted playsinline preload="auto" webkit-playsinline>
-            
-          </video>
-        </div>
-        <div class="vex-intro-caption">
-          <strong>Your study space is getting ready</strong>
-          <span>FOCUS · LEARN · IMPROVE</span>
-          <span id="vexIntroTapHint" hidden style="display:none;margin-top:10px;color:#c7b4a8;font:600 11px/1.4 system-ui,sans-serif;letter-spacing:.04em">Tap to continue</span>
-          <div class="vex-intro-progress" aria-hidden="true"></div>
-        </div>
-      </div>
+    <div id="vexIntroScreen" role="status" aria-label="TFOCUS is loading" style="position:fixed!important;inset:0!important;width:100%!important;height:100%!important;height:100dvh!important;padding:0!important;margin:0!important;display:block!important;background:#0d0a09!important;z-index:2147483000!important;overflow:hidden!important">
+      <video id="vexIntroVideo" autoplay muted playsinline preload="auto" webkit-playsinline style="position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;object-fit:cover;background:#0d0a09!important"></video>
+      <span id="vexIntroTapHint" hidden style="display:none;position:absolute;left:0;right:0;bottom:calc(24px + env(safe-area-inset-bottom,0px));text-align:center;color:#c7b4a8;font:600 11px/1.4 system-ui,sans-serif">Tap to continue</span>
     </div>
     <div id="app">
       <div class="app-shell">
@@ -7004,7 +6993,15 @@ document.addEventListener('visibilitychange', function () {
         video.setAttribute('x5-video-player-type', 'h5');
         video.preload = 'auto';
         video.controls = false;
-        video.src = '/resources/1000029186.mp4';
+        // Upright phones/tablets get portrait; computers (and sideways phones) get landscape.
+        const upright = window.matchMedia('(pointer: coarse) and (orientation: portrait)').matches;
+        if (window.innerWidth / window.innerHeight > 1.9) video.style.objectFit = 'contain';
+        video.src = upright ? '/resources/tfocus-intro-portrait.mp4' : '/resources/tfocus-intro-landscape.mp4';
+        // Give the full clip time to finish once it has actually started.
+        video.addEventListener('playing', () => {
+          window.clearTimeout(fallbackTimer);
+          fallbackTimer = window.setTimeout(dismiss, 7000);
+        }, { once: true });
 
         video.addEventListener('playing', () => { playing = true; markReady(); clearRetries(); });
         video.addEventListener('ended', dismiss, { once: true });
