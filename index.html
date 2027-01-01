@@ -2907,7 +2907,7 @@
                 <div class="timer-actions">
                   <button class="btn btn-primary" id="timerStart">
                     ▶ Start focus</button
-                  ><button class="btn btn-quiet" id="timerReset">↺</button>
+                  ><button class="btn btn-quiet" id="timerReset" aria-label="Reset timer" title="Reset timer">↺</button>
                 </div>
               </article>
               <article class="surface momentum-card">
@@ -3050,7 +3050,7 @@
                   <div class="vex-transcribe-panel" style="margin-top:14px">
                     <div class="vex-transcribe-copy"><strong>Whisper Tiny · On-device speech-to-text</strong><span>No Llama or API key. The Whisper Tiny model downloads once to your browser, then transcribes your selected file on this device.</span></div>
                     <div class="vex-transcribe-actions">
-                      <input id="vexMediaFile" type="file" accept="audio/*,video/*" style="width:100%">
+                      <input id="vexMediaFile" aria-label="Choose an audio or video file" type="file" accept="audio/*,video/*" style="width:100%">
                       <span id="vexMediaFileName" class="muted small">No file selected</span>
                       <button class="btn btn-primary" id="vexTranscribeFile" type="button" disabled>Transcribe file</button>
                     </div>
@@ -3145,7 +3145,7 @@
                 <form id="reviewForm" class="review-form">
                   <input
                     id="reviewTopic"
-                    placeholder="e.g. Biology — blood components"
+                    placeholder="e.g. Biology: blood components"
                     maxlength="120"
                     required
                   /><button class="btn btn-primary" type="submit">
@@ -3209,7 +3209,7 @@
                 <div>
                   <span class="section-kicker">EXAM WORKSHOP</span>
                   <h2>Turn your notes into exam practice.</h2>
-                  <p class="muted">Build a printable question paper, take a scored quiz, or extract selected pages from a PDF textbook.</p>
+                  <p class="muted">Build a printable question paper, or extract selected pages from a PDF textbook.</p>
                 </div>
                 <div class="practice-icon mint-icon"><svg class="hand-ic" viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:-.2em"><path d="M6.2 4.6l11.9-.4.5 15.7-12.3.3z"/><path d="M9 9.2l1.4 1.3 2.6-2.8M9.2 14.4c2-.3 4 .1 6-.2"/></svg></div>
               </div>
@@ -3219,7 +3219,7 @@
                   <h3>Build an exam paper</h3>
                   <p class="muted small">Uses your notes only. Check the answer key against your textbook.</p>
                   <label for="paperSubject">Subject / chapter</label>
-                  <input id="paperSubject" maxlength="100" placeholder="e.g. Class 10 Biology — blood" />
+                  <input id="paperSubject" maxlength="100" placeholder="e.g. Class 10 Biology: blood" />
                   <div class="form-two">
                     <div><label for="paperCount">Questions</label><select id="paperCount"><option value="5" selected>5 questions</option><option value="8">8 questions</option><option value="10">10 questions</option></select></div>
                     <div><label for="paperDifficulty">Difficulty</label><select id="paperDifficulty"><option>Mixed</option><option>Easy</option><option>Medium</option><option>Hard</option></select></div>
@@ -3300,7 +3300,7 @@
 <div class="tf-compose"><textarea id="localAiPrompt" rows="1" maxlength="1200" aria-label="Message Llama" placeholder="Message Llama…"></textarea>
 <button class="btn btn-primary" id="askLocalAi" type="button" aria-label="Send" disabled>↑</button></div>
 <p class="muted small" id="llamaAttribution"><strong>Built with Llama</strong> · TFOCUS uses Llama 3.2 under Meta's Llama 3.2 Community License. <a href="https://github.com/meta-llama/llama-models/blob/main/models/llama3_2/LICENSE" target="_blank" rel="noopener noreferrer">Read the official license</a>.</p>
-<details><summary>Download size, privacy and limits (about 1.3 GB first time)</summary><p class="muted small"><strong>⚠️ WARNING — FIRST-TIME DOWNLOAD:</strong> Llama may need to download about <strong>1.3 GB</strong>. Use Wi-Fi and check that your device has enough data and free storage. The actual requirement can vary by browser and model files. <strong>If Llama cannot download or run on your device, use Focus Buddy in Study Helper instead.</strong> Focus Buddy is the built-in fallback and does not require downloading the Llama model.</p><p class="muted small"><strong>Connected study context:</strong> When you ask the local AI, it can read your current visible quiz or exam paper, current flashcard, notes, saved planner/review items and recent quiz results on this device. It does not monitor activity in the background; ask for help while the activity is open. Textbook-specific answers depend on the notes you provide.</p><p class="muted small">Model and WebLLM licenses/attributions apply. Local inference does not mean the app can guarantee every device or every use is risk-free.</p></details>
+<details><summary>Download size, privacy and limits (about 1.3 GB first time)</summary><p class="muted small"><strong>First-time download:</strong> Llama may need to download about <strong>1.3 GB</strong>. Use Wi-Fi and check that your device has enough data and free storage. The actual requirement can vary by browser and model files. <strong>If Llama cannot download or run on your device, use Focus Buddy in Study Helper instead.</strong> Focus Buddy is the built-in fallback and does not require downloading the Llama model.</p><p class="muted small"><strong>Connected study context:</strong> When you ask the local AI, it can read your current visible quiz or exam paper, current flashcard, notes, saved planner/review items and recent quiz results on this device. It does not monitor activity in the background; ask for help while the activity is open. Textbook-specific answers depend on the notes you provide.</p><p class="muted small">Model and WebLLM licenses/attributions apply. Local inference does not mean the app can guarantee every device or every use is risk-free.</p></details>
 </article>
               <article class="surface exam-tool">
                 <span class="section-kicker">STUDY ANALYTICS</span>
@@ -3360,7 +3360,7 @@
                   <label for="planSubject">Subject or topic</label
                   ><input
                     id="planSubject"
-                    placeholder="e.g. Biology — blood"
+                    placeholder="e.g. Biology: blood"
                     maxlength="100"
                     required
                   />
@@ -3567,7 +3567,7 @@
             <div class="about-symbol" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><circle cx="32" cy="32" r="23" fill="none" stroke="currentColor" stroke-width="2.5" opacity=".55"/><circle cx="32" cy="32" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M39 19 35 35 19 39 29 29Z" fill="currentColor"/><circle cx="32" cy="32" r="3" style="fill:var(--acc2)"/></svg></div>
             <p class="about-kicker">A LITTLE ABOUT THIS SPACE</p>
             <h2 id="aboutTitle">TFOCUS<span class="gradient-text">.</span></h2>
-            <p class="about-copy">TFOCUS is an educational study platform for students. Use focus timers, import notes, build flashcards and quizzes, plan revision, track progress, and get AI-powered study assistance with Llama 3.2 — all in one place.</p>
+            <p class="about-copy">TFOCUS is an educational study platform for students. Use focus timers, import notes, build flashcards and quizzes, plan revision, track progress, and get AI-powered study assistance with Llama 3.2.</p>
             <div class="about-credit">Made by <strong>Aadi</strong> <span aria-hidden="true">⌖</span></div>
             <div class="vex-contact-mini">Official contact email<br><a href="mailto:001tfocus@gmail.com">001tfocus@gmail.com</a></div>
             <p class="vex-own-note">&copy; 2026 Aadi · An independent project, not affiliated with Meta, Vercel, Google or VEX Robotics.</p>
@@ -5982,11 +5982,16 @@ window.vexTok = function (n) {
             });
             timerPaint();
           }
+          var baseTitle = document.title;
           function timerPaint() {
             var m = Math.floor(remaining / 60),
               s = remaining % 60;
             $('timerDisplay').textContent =
               String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+            var label = running ? 'RUNNING' : remaining < timerDuration ? 'PAUSED' : 'READY';
+            var badge = document.querySelector('.status-dot');
+            if (badge) badge.textContent = label;
+            document.title = label === 'READY' ? baseTitle : $('timerDisplay').textContent + ' · ' + label.toLowerCase() + ' · TFOCUS';
             $('timerProgress').style.strokeDasharray = circumference;
             $('timerProgress').style.strokeDashoffset =
               circumference * (1 - remaining / timerDuration);
@@ -6542,7 +6547,7 @@ window.vexTok = function (n) {
               $('quizFeedback').className = 'quiz-feedback';
               $('quizFeedback').hidden = false;
               $('quizFeedback').textContent =
-                'Nice work — ' +
+                'Nice work. ' +
                 score +
                 '%. You are at 70% or above, so no extra study time was added.';
             }
@@ -7286,7 +7291,7 @@ document.addEventListener('visibilitychange', function () {
     <div id="prepExamList"></div></article>
   <article class="surface exam-tool"><h3>Timed mock exam</h3>
     <p class="muted small">Built from the notes in Flashcards. No feedback until you submit or time runs out.</p>
-    <label for="prepTopic">Topic</label><input id="prepTopic" maxlength="100" placeholder="e.g. Biology — blood">
+    <label for="prepTopic">Topic</label><input id="prepTopic" maxlength="100" placeholder="e.g. Biology: blood">
     <div class="form-two"><div><label for="prepCount">Questions</label><select id="prepCount"><option value="5" selected>5</option><option value="8">8</option><option value="10">10</option></select></div>
     <div><label for="prepMinutes">Minutes</label><input id="prepMinutes" type="number" min="1" max="180" value="15"></div></div>
     <div class="form-two"><div><label for="prepType">Question types</label><select id="prepType"><option value="mixed">Mixed</option><option value="mcq">Multiple choice</option><option value="tf">True / false</option><option value="short">Short answer</option><option value="blank">Fill in the blank</option></select></div>
@@ -8172,7 +8177,7 @@ html body .empty-state{border:1px dashed var(--line);border-radius:var(--vx2-r-m
             : 'No readable text found in the selected files.',
           'error'
         );
-        toast('Upload failed — try another file or paste the text');
+        toast('Upload failed. Try another file or paste the text');
         return;
       }
 
@@ -8684,7 +8689,7 @@ html body .empty-state{border:1px dashed var(--line);border-radius:var(--vx2-r-m
         if (st) st.textContent = 'Add notes first (upload/paste) so the paper stays grounded.';
         return;
       }
-      if (!window.vexLocalEngine) { if (st) st.textContent = 'Load the local model first (Study → More tools → Load Llama 3.2 1B), then try again.'; return; }
+      if (!window.vexLocalEngine) { if (st) st.textContent = 'Load the local model first (Notes & AI → More tools → Load Llama 3.2 1B), then try again.'; return; }
       buildPaper.disabled = true;
       if (st) st.textContent = 'Generating paper with local Llama…';
       if (out) out.replaceChildren();
@@ -8745,8 +8750,8 @@ html body .empty-state{border:1px dashed var(--line);border-radius:var(--vx2-r-m
         return;
       }
       if (!window.vexLocalEngine) {
-        if (statusNode) statusNode.textContent = 'Load the local model first (Study → More tools → Load Llama 3.2 1B), then try again.';
-        else toast('Load the local model first (Study → More tools → Load Llama 3.2 1B), then try again.');
+        if (statusNode) statusNode.textContent = 'Load the local model first (Notes & AI → More tools → Load Llama 3.2 1B), then try again.';
+        else toast('Load the local model first (Notes & AI → More tools → Load Llama 3.2 1B), then try again.');
         return;
       }
       startQuiz.disabled = true;
@@ -9821,15 +9826,15 @@ body.light #youtubeCaptionTool .vex-transcribe-actions .btn-primary{color:#fff!i
     var key=cacheKey||('blob|'+filename+'|'+blob.size);
     if(completedTranscripts.has(key)){
       var saved=completedTranscripts.get(key);output.value=saved;output.disabled=false;if(importBtn)importBtn.disabled=false;
-      setStatus('Cached transcript restored instantly — no playback or transcription repeated.');return saved;
+      setStatus('Cached transcript restored. No playback or transcription repeated.');return saved;
     }
     busy=true;runBtn.disabled=true;fileInput.disabled=true;if(importBtn)importBtn.disabled=true;
     try{
       var transcriber=await loadModel(),audio=preparedAudio.get(key);
-      if(audio){setStatus('Reusing prepared audio — skipping video playback and audio decoding…');}
+      if(audio){setStatus('Reusing prepared audio, skipping video playback and audio decoding…');}
       else{
         var media=preparedMedia.get(key);
-        if(media){setStatus('Reusing the audio track extracted earlier — video will not replay…');}
+        if(media){setStatus('Reusing the audio track extracted earlier, so the video will not replay…');}
         else{
           media=blob;
           if(isVideo){setStatus('Extracting the audio track once from '+filename+'…');media=await videoToAudio(blob);}
@@ -9847,7 +9852,7 @@ body.light #youtubeCaptionTool .vex-transcribe-actions .btn-primary{color:#fff!i
       var result=await transcriber(audio.audio,{sampling_rate:audio.sampling_rate,chunk_length_s:30,stride_length_s:5,return_timestamps:false});
       var transcript=(result&&result.text||'').trim();if(!transcript)throw new Error('No speech was detected in this media.');
       completedTranscripts.set(key,transcript);output.value=transcript;output.disabled=false;if(importBtn)importBtn.disabled=false;
-      setStatus('Done. Transcript cached for this page session — retrying this same file will not replay or re-transcribe it.');return transcript;
+      setStatus('Done. Transcript cached for this page session. Retrying this same file will not replay or re-transcribe it.');return transcript;
     }finally{busy=false;fileInput.disabled=false;runBtn.disabled=!selected;}
   }
   window.VEXMediaBlobCache=directMediaBlobs;
@@ -11266,8 +11271,8 @@ html body .tf-compose .btn{width:46px;height:46px;min-height:46px;padding:0!impo
 .view .page-heading h2,.view .hero-row h2{font:600 24px/1.2 'Space Grotesk',sans-serif!important;letter-spacing:-.01em!important}
 .view .study-intro h2{font-size:18px!important}
 .tf-ic{width:16px;height:16px;flex:none;vertical-align:-3px}
-#view-study[data-group=notes] :is([data-study-tab=exam],[data-study-tab=prep],[data-study-tab=mapmaster],[data-study-tab=paper]),
-#view-study[data-group=exam] :is([data-study-tab=cards],[data-study-tab=quiz],[data-study-tab=tutor],[data-study-tab=tools],[data-study-tab=paper]){display:none!important}
+#view-study[data-group=notes] :is([data-study-tab=exam],[data-study-tab=prep],[data-study-tab=mapmaster]),
+#view-study[data-group=exam] :is([data-study-tab=cards],[data-study-tab=quiz],[data-study-tab=tutor],[data-study-tab=tools],[data-study-tab=paper],[data-study-tab=reviews]){display:none!important}
 #tf-import{position:relative;margin:0 0 10px}
 #tf-import summary,#tf-import button{backdrop-filter:blur(14px);cursor:pointer;font:500 13px system-ui,sans-serif;color:inherit;background:none;border:1px solid rgba(128,128,128,.35);border-radius:14px;padding:9px 14px}
 #tf-import summary{display:inline-block}
@@ -11335,5 +11340,25 @@ html body #view-study .vex-tool-chips button{display:flex!important;justify-cont
 html body #view-study .vex-tool-chips button:after{content:'';flex:none;width:7px;height:7px;margin-left:12px;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg);opacity:.6}
 html body #view-study .vex-tool-chips button:not([aria-pressed=true]){background:transparent!important}
 </style>
+<style id="tf-plain">html body .eyebrow,html body .section-kicker,html body .about-kicker{display:none!important}</style>
+<script id="tf-qa">
+(function(){
+var b=document.getElementById('buildMindMap'),out=document.getElementById('mindMapCanvas');
+if(!b||!out)return;
+var stop=/^(about|after|also|because|been|being|between|called|could|does|each|from|have|into|more|most|only|other|over|some|such|than|that|their|them|then|there|these|they|this|through|very|were|what|when|where|which|while|will|with|would|your)$/;
+b.addEventListener('click',function(){
+ var n=document.getElementById('notesInput'),count={};
+ ((n&&n.value)||'').toLowerCase().split(/[^\p{L}\p{N}]+/u).forEach(function(w){if(w.length>3&&!stop.test(w))count[w]=(count[w]||0)+1});
+ var top=Object.keys(count).sort(function(a,b){return count[b]-count[a]}).slice(0,8);
+ if(top.length<2){out.textContent='Add some notes under Flashcards first, then try again.';return}
+ var h='<svg viewBox="0 0 320 300" width="100%" role="img" aria-label="Mind map: '+top.join(', ')+'" style="font-size:12px">';
+ top.slice(1).forEach(function(w,i){var a=i*2*Math.PI/(top.length-1),x=160+108*Math.cos(a),y=150+112*Math.sin(a);
+  h+='<path d="M160 150L'+x+' '+y+'" stroke="currentColor" opacity=".35"/><text x="'+x+'" y="'+y+'" text-anchor="middle" fill="currentColor" stroke="var(--bg,#17100c)" stroke-width="5" paint-order="stroke">'+w.slice(0,16)+'</text>'});
+ h+='<text x="160" y="154" text-anchor="middle" fill="currentColor" stroke="var(--bg,#17100c)" stroke-width="8" paint-order="stroke" font-weight="700" font-size="15">'+top[0].slice(0,18)+'</text></svg>';
+ out.innerHTML=h;
+});
+})();
+</script>
+<style>html body .toast{top:calc(16px + env(safe-area-inset-top,0px))!important;bottom:auto!important}</style>
 </body>
 </html>
