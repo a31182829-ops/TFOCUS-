@@ -11489,6 +11489,110 @@ document.addEventListener('click',function(e){
 })();
 </script>
 
+
+<style id="tfocus-round3-layout-fix">
+/* Keep every page's final controls above the fixed navigation bar. */
+html body .main-content {
+  padding-bottom: calc(190px + env(safe-area-inset-bottom, 0px)) !important;
+}
+html body .main-content > .view {
+  padding-bottom: calc(54px + env(safe-area-inset-bottom, 0px)) !important;
+  box-sizing: border-box !important;
+}
+html body .bottom-nav { z-index: 60 !important; }
+</style>
+<script id="tfocus-round3-progress-guard">
+(function () {
+  'use strict';
+  var running = false;
+  var queued = false;
+  var originalRender = window.renderProgress || (typeof renderProgress === 'function' ? renderProgress : null);
+
+  function normalizeProgressData() {
+    if (!window.state || typeof window.state !== 'object') return;
+    if (!state.daily || typeof state.daily !== 'object' || Array.isArray(state.daily)) state.daily = {};
+    ['tasks', 'reviews', 'quizHistory', 'activity'].forEach(function (key) {
+      if (!Array.isArray(state[key])) state[key] = [];
+    });
+    state.tasks = state.tasks.filter(function (x) { return x && typeof x === 'object'; });
+    state.reviews = state.reviews.filter(function (x) { return x && typeof x === 'object'; });
+    state.quizHistory = state.quizHistory.filter(function (x) { return x && typeof x === 'object'; });
+    state.activity = state.activity.filter(function (x) { return x && typeof x === 'object'; });
+    Object.keys(state.daily).forEach(function (key) {
+      var row = state.daily[key];
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !Array.isArray(row)) {
+        delete state.daily[key];
+        return;
+      }
+      state.daily[key] = [0, 1, 2, 3].map(function (i) {
+        var n = Number(row[i]);
+        return Number.isFinite(n) && n >= 0 ? Math.min(n, 1000000) : 0;
+      });
+    });
+    if (!Number.isFinite(Number(state.streak)) || Number(state.streak) < 0) state.streak = 0;
+  }
+
+  function safeRenderProgress() {
+    if (running || !originalRender) return;
+    running = true;
+    try {
+      normalizeProgressData();
+      originalRender();
+    } catch (err) {
+      var root = document.getElementById('view-progress');
+      if (root) {
+        var note = root.querySelector('[data-progress-render-error]');
+        if (!note) {
+          note = document.createElement('p');
+          note.setAttribute('data-progress-render-error', 'true');
+          note.setAttribute('role', 'status');
+          note.className = 'dash-empty';
+          root.appendChild(note);
+        }
+        note.textContent = 'Progress could not be displayed. Your saved study data has not been deleted. Reload the page and try again.';
+      }
+      if (window.console && console.error) console.error('TFOCUS Progress render failed:', err);
+    } finally {
+      running = false;
+    }
+  }
+
+  // Replace the global entry point used by navigation and theme changes.
+  window.renderProgress = safeRenderProgress;
+  try { renderProgress = safeRenderProgress; } catch (e) {}
+
+  // Coalesce bursts of DOM mutations from label-formatting helpers.
+  function scheduleLabelFix() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(function () {
+      queued = false;
+      var root = document.getElementById('view-progress');
+      if (!root) return;
+      root.querySelectorAll('strong, span, .metric-value').forEach(function (node) {
+        if (node.children.length) return;
+        var value = (node.textContent || '').trim();
+        var match = value.match(/^(\d+)\s*(cards|tasks|min|done)$/i);
+        if (!match) return;
+        var count = Number(match[1]);
+        var unit = match[2].toLowerCase();
+        if (unit === 'cards') unit = count === 1 ? 'card' : 'cards';
+        if (unit === 'tasks') unit = count === 1 ? 'task' : 'tasks';
+        var fixed = match[1] + ' ' + unit;
+        if (value !== fixed) node.textContent = fixed;
+      });
+    });
+  }
+
+  var progressRoot = document.getElementById('view-progress');
+  if (progressRoot && window.MutationObserver) {
+    var observer = new MutationObserver(scheduleLabelFix);
+    observer.observe(progressRoot, { subtree: true, childList: true, characterData: true });
+  }
+  scheduleLabelFix();
+})();
+</script>
+
 </body>
 </html>
 
