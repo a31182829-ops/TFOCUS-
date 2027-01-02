@@ -2912,9 +2912,9 @@
                   </div>
                 </div>
                 <div class="timer-presets">
-                  <button class="preset active" data-minutes="25">25 min</button
-                  ><button class="preset" data-minutes="15">15 min</button
-                  ><button class="preset" data-minutes="5">5 min break</button>
+                  <button class="preset active" data-mode="focus" data-minutes="25">25 min focus</button
+                  ><button class="preset" data-mode="focus" data-minutes="15">15 min</button
+                  ><button class="preset" data-mode="break" data-minutes="5">5 min break</button>
                 </div>
                 <div class="timer-actions">
                   <button class="btn btn-primary" id="timerStart">
@@ -5873,7 +5873,7 @@ window.vexTok = function (n) {
               cb.type = 'checkbox';
               cb.className = 'task-check';
               cb.checked = !!t.done;
-              cb.setAttribute('aria-label', 'Complete ' + t.text);
+              cb.setAttribute('aria-label', 'Mark task complete');
               cb.addEventListener('change', function () {
                 var was = t.done;
                 t.done = cb.checked;
@@ -5889,7 +5889,7 @@ window.vexTok = function (n) {
               del.className = 'task-remove';
               del.type = 'button';
               del.textContent = '×';
-              del.setAttribute('aria-label', 'Delete ' + t.text);
+              del.setAttribute('aria-label', 'Delete task');
               del.addEventListener('click', function () {
                 state.tasks = state.tasks.filter(function (x) {
                   return x.id !== t.id;
@@ -5977,7 +5977,9 @@ window.vexTok = function (n) {
               'Level ' + level + ', ' +
               (level === 1 ? 'Starter' : level < 4 ? 'Builder' : 'Momentum');
           }
-          function setTimer(minutes) {
+          var timerModeType = 'focus';
+          function setTimer(minutes, mode) {
+            timerModeType = mode || (minutes === 5 ? 'break' : 'focus');
             timerDuration = minutes * 60;
             remaining = timerDuration;
             running = false;
@@ -5985,7 +5987,7 @@ window.vexTok = function (n) {
             tick = null;
             $('timerStart').textContent = '▶ Start focus';
             $('timerMode').textContent =
-              minutes === 5 ? 'SHORT BREAK' : 'DEEP FOCUS';
+              timerModeType === 'break' ? 'SHORT BREAK' : 'DEEP FOCUS';
             $('timerHint').textContent = 'Ready when you are';
             document.querySelectorAll('.preset').forEach(function (b) {
               b.classList.toggle(
@@ -6016,7 +6018,7 @@ window.vexTok = function (n) {
           }
           document.querySelectorAll('.preset').forEach(function (b) {
             b.addEventListener('click', function () {
-              setTimer(Number(b.dataset.minutes));
+              setTimer(Number(b.dataset.minutes), b.dataset.mode || (Number(b.dataset.minutes) === 5 ? 'break' : 'focus'));
             });
           });
           $('timerStart').addEventListener('click', function () {
@@ -6039,7 +6041,7 @@ window.vexTok = function (n) {
                 tick = null;
                 running = false;
                 var done = timerDuration / 60;
-                if (done !== 5) {
+                if (timerModeType !== 'break') {
                   rolloverDay();
                   state.minutes += done;
                   state.sessions++;
@@ -6052,7 +6054,8 @@ window.vexTok = function (n) {
                   renderStats();
                   toast('Focus session complete! +20 study XP.');
                 } else toast('Break complete. Ready for another round?');
-                setTimer(25);
+                var savedIntervals = {}; try { savedIntervals = JSON.parse(localStorage.getItem('vex_intervals') || '{}'); } catch (e) {}
+                setTimer(Math.max(5, Math.min(120, Number(savedIntervals.focus) || 25)), 'focus');
                 renderStats();
               }
             }, 1000);
@@ -7398,14 +7401,14 @@ document.addEventListener('visibilitychange', function () {
   async function ai(sys, user, max, st) {
     var eng = window.vexLocalEngine;
     if (!eng) {
-      var notLoaded = 'Llama is not loaded. Open Helper → Local AI, tap Load Llama, then try again.';
+      var notLoaded = 'Llama is not loaded. Open Notes & AI → More tools → Llama 3.2 1B on this device, load it, then try again.';
       if (typeof window.vexEnsureLlama !== 'function') throw new Error(notLoaded);
       if (!window.confirm('Llama 3.2 1B is not loaded yet. Load it now? A first-time download can use about 1 GB of data.')) throw new Error(notLoaded);
       if (st) st.textContent = 'Loading Llama… keep this page open.';
       /* the loader itself reports failure (no WebGPU, network blocked, cancelled), so this never hangs */
       eng = await window.vexEnsureLlama();
     }
-    if (!eng) throw new Error('Llama is not loaded. Open Helper → Local AI, tap Load Llama, then try again.');
+    if (!eng) throw new Error('Llama is not loaded. Open Notes & AI → More tools → Llama 3.2 1B on this device, load it, then try again.');
     var r = await eng.chat.completions.create({ messages: [{ role: 'system', content: sys }, { role: 'user', content: user }], temperature: 0.2, max_tokens: max, stream: false });
     return String((r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content) || '');
   }
@@ -8612,8 +8615,15 @@ html body .empty-state{border:1px dashed var(--line);border-radius:var(--vx2-r-m
     sLog.scrollTop = sLog.scrollHeight;
   }
 
+  function socraticNeedsModel() {
+    if (window.vexLocalEngine) return false;
+    if (sStatus) sStatus.textContent = 'Load Llama 3.2 1B on this device in Notes & AI → More tools, then start again. You can also use Study Helper.';
+    if (sStart) sStart.disabled = false;
+    return true;
+  }
   if (sStart) {
     sStart.addEventListener('click', function () {
+      if (socraticNeedsModel()) return;
       var topic = ($('socraticQuestion') || {}).value || '';
       topic = String(topic).trim();
       if (!topic) {
@@ -8645,6 +8655,7 @@ html body .empty-state{border:1px dashed var(--line);border-radius:var(--vx2-r-m
       e.preventDefault();
       var ans = sAnswer ? String(sAnswer.value || '').trim() : '';
       if (!ans) return;
+      if (socraticNeedsModel()) return;
       if (!socratic.topic) {
         if (sStatus) sStatus.textContent = 'Start a session first.';
         return;
@@ -8669,6 +8680,7 @@ html body .empty-state{border:1px dashed var(--line);border-radius:var(--vx2-r-m
 
   if (sHint) {
     sHint.addEventListener('click', function () {
+      if (socraticNeedsModel()) return;
       if (!socratic.topic) {
         if (sStatus) sStatus.textContent = 'Start a session first.';
         return;
@@ -8840,13 +8852,20 @@ html body .empty-state{border:1px dashed var(--line);border-radius:var(--vx2-r-m
       var f = $('focusMinutesCustom');
       var b = $('breakMinutesCustom');
       var st = $('intervalStatus');
-      var fm = f ? Math.max(5, Math.min(120, +f.value || 25)) : 25;
-      var bm = b ? Math.max(1, Math.min(45, +b.value || 5)) : 5;
-      try {
-        localStorage.setItem('vex_intervals', JSON.stringify({ focus: fm, brk: bm }));
-      } catch (e) {}
-      if (st) st.textContent = 'Saved: ' + fm + ' min focus / ' + bm + ' min break. (Applied next timer preset use.)';
-      toast('Intervals saved');
+      var fm = f ? Number(f.value) : 25;
+      var bm = b ? Number(b.value) : 5;
+      if (!Number.isFinite(fm) || fm < 5 || fm > 120 || !Number.isFinite(bm) || bm < 1 || bm > 45) {
+        if (st) st.textContent = 'Enter a focus interval from 5–120 minutes and a break interval from 1–45 minutes.';
+        return;
+      }
+      try { localStorage.setItem('vex_intervals', JSON.stringify({ focus: fm, brk: bm })); }
+      catch (e) { if (st) st.textContent = 'Could not save intervals in this browser.'; return; }
+      var focusPreset = document.querySelector('.timer-presets [data-mode="focus"]') || document.querySelector('.timer-presets .preset:first-child');
+      var breakPreset = document.querySelector('.timer-presets [data-mode="break"]') || document.querySelector('.timer-presets .preset:last-child');
+      if (focusPreset) { focusPreset.dataset.minutes = String(fm); focusPreset.dataset.mode = 'focus'; focusPreset.textContent = fm + ' min focus'; }
+      if (breakPreset) { breakPreset.dataset.minutes = String(bm); breakPreset.dataset.mode = 'break'; breakPreset.textContent = bm + ' min break'; }
+      if (st) st.textContent = 'Applied: ' + fm + ' min focus / ' + bm + ' min break.';
+      toast('Intervals applied');
     });
   }
 
@@ -11375,3 +11394,67 @@ b.addEventListener('click',function(){
 <style>html body .toast{top:calc(16px + env(safe-area-inset-top,0px))!important;bottom:auto!important}</style>
 </body>
 </html>
+
+
+<style id="tfocus-qa-round1-fixes">
+/* Keep primary actions clear of the floating navigation on every viewport. */
+html body .main-content{width:100%!important;max-width:1280px!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))!important}
+html body .view{width:100%;max-width:none;box-sizing:border-box}
+html body .bottom-nav{z-index:60!important}
+html body #vexDrawer{z-index:120!important}
+html body .toast,html body [role="status"].toast{z-index:110!important}
+/* Test Improvements must use readable surfaces in light mode. */
+html body.light #testImprovementsPanel{background:linear-gradient(145deg,#fff,#f2f4f7)!important;border:1px solid #c4cad3!important;color:#17191d!important;box-shadow:0 12px 32px rgba(20,25,35,.10)!important}
+html body.light #testImprovementsPanel :is(h1,h2,h3,h4,p,strong,span,small,label){color:#20242b!important;-webkit-text-fill-color:#20242b!important;opacity:1!important}
+html body.light #testImprovementsPanel .muted{color:#4c5562!important;-webkit-text-fill-color:#4c5562!important}
+/* Notes & AI tabs should not be dimmed in either theme. */
+html body #view-study .study-tab{opacity:1!important;filter:none!important;color:var(--text,#f8f5f1)!important}
+html body.light #view-study .study-tab{color:#242832!important;opacity:1!important;filter:none!important}
+html body.light #view-study .study-tab.selected{color:#9b430b!important;background:#fff!important}
+/* Consistent desktop grid width and safe bottom clearance. */
+@media(min-width:761px){html body .main-content{max-width:1280px!important;padding-left:clamp(20px,3vw,44px)!important;padding-right:clamp(20px,3vw,44px)!important}}
+</style>
+<script id="tfocus-qa-round1-behaviour-fixes">
+(function(){
+  'use strict';
+  // Restore saved custom timer presets into the visible controls on every load.
+  try {
+    var saved=JSON.parse(localStorage.getItem('vex_intervals')||'{}');
+    var fm=Number(saved.focus),bm=Number(saved.brk);
+    var fp=document.querySelector('.timer-presets [data-mode=focus]');
+    var bp=document.querySelector('.timer-presets [data-mode=break]');
+    if(fp&&Number.isFinite(fm)&&fm>=5&&fm<=120){fp.dataset.minutes=String(fm);fp.textContent=fm+' min focus';}
+    if(bp&&Number.isFinite(bm)&&bm>=1&&bm<=45){bp.dataset.minutes=String(bm);bp.textContent=bm+' min break';}
+    var fi=document.getElementById('focusMinutesCustom'),bi=document.getElementById('breakMinutesCustom');
+    if(fi&&Number.isFinite(fm)&&fm>=5&&fm<=120)fi.value=String(fm);
+    if(bi&&Number.isFinite(bm)&&bm>=1&&bm<=45)bi.value=String(bm);
+  } catch(e) {}
+  // Close transient import/export controls whenever the user changes study sub-tabs.
+  document.addEventListener('click',function(e){
+    var tab=e.target.closest&&e.target.closest('[data-study-tab]');
+    if(!tab)return;
+    var menu=document.getElementById('tf-import');
+    if(menu)menu.open=false;
+  },true);
+  // Hide premature Paper Notes success text until a document has actually been generated.
+  var paperStatus=document.querySelector('#study-paper .pp-status, #study-paper [role="status"]');
+  if(paperStatus && /page ready/i.test(paperStatus.textContent||'')) paperStatus.textContent='';
+  // Correct singular/plural labels in progress metrics after each render.
+  function fixMetricGrammar(){
+    document.querySelectorAll('#view-progress strong,#view-progress span,#view-progress .metric-value').forEach(function(el){
+      var t=(el.textContent||'').trim();
+      if(/^1 cards$/.test(t))el.textContent='1 card';
+      if(/^1 tasks$/.test(t))el.textContent='1 task';
+    });
+  }
+  fixMetricGrammar();
+  if(window.MutationObserver){var root=document.getElementById('view-progress');if(root){var mo=new MutationObserver(fixMetricGrammar);mo.observe(root,{subtree:true,childList:true,characterData:true});}}
+  // The optional profile name is reflected in the home greeting without injecting HTML.
+  function reflectName(){
+    var name='';try{name=(localStorage.getItem('vex_student_name')||'').trim();}catch(e){}
+    var heading=document.querySelector('#view-command .page-heading h2, #view-command .hero-copy h2');
+    if(heading && name && !heading.dataset.nameApplied){heading.dataset.nameApplied='1';heading.textContent=heading.textContent.replace(/\s*\([^)]*\)\s*$/,'')+' · '+name;}
+  }
+  var save=document.getElementById('drawerNameSave');if(save)save.addEventListener('click',function(){setTimeout(function(){var h=document.querySelector('#view-command .page-heading h2, #view-command .hero-copy h2');if(h)delete h.dataset.nameApplied;reflectName();},0)});
+})();
+</script>
