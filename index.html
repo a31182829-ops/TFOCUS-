@@ -2881,7 +2881,7 @@
                     <div class="card-label">
                       <span class="mini-icon"><svg class="hand-ic" viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:-.2em"><path d="M12.4 3.6c4.9.1 8.4 3.9 8.1 8.7-.3 4.6-4 8.2-8.7 8.1-4.8-.1-8.4-3.8-8.2-8.6.2-4.3 3.4-7.6 7.5-8.1"/><path d="M12 7.8l.2 4.6 3.3 1.8"/></svg></span> FOCUS TIMER
                     </div>
-                    <p class="muted small">Work in 25, 15 or 5 minute blocks.</p>
+                    <p class="muted small" id="timerIntervalHint">Focus for 25 minutes, with a 5-minute break option.</p>
                   </div>
                   <span class="status-dot">READY</span>
                 </div>
@@ -7292,7 +7292,7 @@ document.addEventListener('visibilitychange', function () {
   if (!tabs || !panes.length) return;
 
   // ---------- UI ----------
-  var tb = el('button', 'study-tab', '⏱ Exam Prep');
+  var tb = el('button', 'study-tab', '⏱ Exam tools');
   tb.dataset.studyTab = 'prep'; tb.setAttribute('role', 'tab'); tb.setAttribute('aria-selected', 'false');
   tabs.append(tb);
   var pane = el('div', 'study-pane'); pane.id = 'study-prep';
@@ -11392,6 +11392,103 @@ b.addEventListener('click',function(){
 })();
 </script>
 <style>html body .toast{top:calc(16px + env(safe-area-inset-top,0px))!important;bottom:auto!important}</style>
+
+<style id="tfocus-qa-round2-fixes">
+html body.light #testImprovementsPanel .improvements-close,
+html body.light #testImprovementsPanel #closeImprovements {
+  color:#20242b!important;-webkit-text-fill-color:#20242b!important;
+  background:#e8edf3!important;border:1px solid #aeb7c4!important;opacity:1!important;
+}
+html body #app,html body .app-shell {
+  min-height:100%;padding-bottom:calc(180px + env(safe-area-inset-bottom,0px))!important;
+}
+html body main,html body .main-content,html body .view {
+  scroll-padding-bottom:calc(180px + env(safe-area-inset-bottom,0px))!important;
+}
+html body .view {padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))!important}
+html body #study-prep .exam-grid>article {min-width:0}
+html body #study-prep .exam-grid>article.vex-tool-off {display:none!important}
+html body #study-prep .exam-grid>article:not(.vex-tool-off) {display:flex!important}
+html body #study-prep .vex-tool-chips button[aria-pressed=true] {
+  background:var(--acc,#ea9253)!important;color:var(--on-acc,#21140c)!important;opacity:1!important;
+}
+html body #view-command #timerIntervalHint {line-height:1.45}
+</style>
+<script id="tfocus-qa-round2-fixes">
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+
+function repairExamChooser(){
+  var grid=$('#study-prep .exam-grid'); if(!grid)return;
+  var cards=$$(':scope > article',grid); if(!cards.length)return;
+  var bar=grid._bar||$('.vex-tool-chips',grid.parentNode);
+  if(!bar){bar=document.createElement('div');bar.className='vex-tool-chips';bar.setAttribute('role','group');bar.setAttribute('aria-label','Choose an exam tool');grid.parentNode.insertBefore(bar,grid)}
+  bar.replaceChildren();
+  cards.forEach(function(card,index){
+    if(!card.id){var h=$('h3',card);card.id='tf-prep-'+(h?h.textContent:'tool').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
+    var h=$('h3',card),button=document.createElement('button');
+    button.type='button';button.textContent=h?h.textContent.trim():'Exam tool '+(index+1);
+    button.setAttribute('aria-pressed',String(index===0));
+    button.addEventListener('click',function(){
+      cards.forEach(function(item){var selected=item===card;item.classList.toggle('vex-tool-off',!selected);item.hidden=!selected});
+      $$('.vex-tool-chips button',bar).forEach(function(b){b.setAttribute('aria-pressed',String(b===button))});
+    });
+    bar.appendChild(button);card.classList.toggle('vex-tool-off',index!==0);card.hidden=index!==0;
+  });
+  grid._bar=bar;
+}
+
+function showProfileName(){
+  var name='';try{name=(localStorage.getItem('vex_student_name')||'').trim()}catch(e){}
+  var motivation=$('#drawerMotivation');
+  if(motivation){motivation.textContent=name?'Welcome back, '+name+'.':'';motivation.hidden=!name}
+  var greeting=$('#dailyMessage');
+  if(greeting&&name)greeting.textContent='Welcome back, '+name+'. Ready for a focused session?';
+}
+var nameSave=$('#drawerNameSave');
+if(nameSave)nameSave.addEventListener('click',function(){setTimeout(showProfileName,0)});
+showProfileName();
+
+function fixProgressLabels(){
+  $$('#view-progress strong,#view-progress span,#view-progress .metric-value').forEach(function(node){
+    if(node.children.length)return;
+    var value=(node.textContent||'').trim(),m=value.match(/^(\d+)\s*(cards|tasks|min|done)$/i);
+    if(!m)return;
+    var n=Number(m[1]),unit=m[2].toLowerCase();
+    if(unit==='cards')unit=n===1?'card':'cards';
+    if(unit==='tasks')unit=n===1?'task':'tasks';
+    node.textContent=m[1]+' '+unit;
+  });
+}
+fixProgressLabels();
+var progress=$('#view-progress');
+if(progress&&window.MutationObserver){var observer=new MutationObserver(fixProgressLabels);observer.observe(progress,{subtree:true,childList:true,characterData:true})}
+
+function renameExamTab(){
+  var tab=$('[data-study-tab="prep"]');if(!tab)return;
+  var icon=tab.querySelector('svg'),textNode=Array.prototype.find.call(tab.childNodes,function(n){return n.nodeType===3&&n.textContent.trim()});
+  if(textNode)textNode.textContent=' Exam tools';else if(!icon)tab.textContent='⏱ Exam tools';
+  tab.setAttribute('aria-label','Exam tools');
+}
+function updateTimerSubtitle(){
+  var subtitle=$('#timerIntervalHint')||$('#view-command .timer-card .muted.small');
+  if(!subtitle)return;
+  var focus=$('.timer-presets [data-mode="focus"]'),brk=$('.timer-presets [data-mode="break"]');
+  var f=focus?Number(focus.dataset.minutes):25,b=brk?Number(brk.dataset.minutes):5;
+  if(Number.isFinite(f)&&Number.isFinite(b)){subtitle.id='timerIntervalHint';subtitle.textContent='Focus for '+f+' minutes, with a '+b+'-minute break option.'}
+}
+function init(){repairExamChooser();renameExamTab();updateTimerSubtitle()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+window.addEventListener('load',function(){setTimeout(init,350)});
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('button');
+  if(b&&/apply intervals/i.test(b.textContent||''))setTimeout(updateTimerSubtitle,80);
+},true);
+})();
+</script>
+
 </body>
 </html>
 
