@@ -11458,3 +11458,48 @@ html body.light #view-study .study-tab.selected{color:#9b430b!important;backgrou
   var save=document.getElementById('drawerNameSave');if(save)save.addEventListener('click',function(){setTimeout(function(){var h=document.querySelector('#view-command .page-heading h2, #view-command .hero-copy h2');if(h)delete h.dataset.nameApplied;reflectName();},0)});
 })();
 </script>
+
+<style id="tfocus-quick-menu-sharp-fix">
+/* Quick Menu: blur only the page scrim, never the drawer or its contents. */
+html body #drawerScrim {
+  position: fixed !important;
+  z-index: 2147483000 !important;
+  inset: 0 !important;
+  background: rgba(12, 8, 5, .56) !important;
+  -webkit-backdrop-filter: blur(3px) !important;
+  backdrop-filter: blur(3px) !important;
+  filter: none !important;
+}
+html body #vexDrawer.vex-drawer {
+  position: fixed !important;
+  z-index: 2147483001 !important;
+  isolation: isolate !important;
+  opacity: 1 !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: #21160f !important;
+  transform: translate3d(105%, 0, 0);
+  backface-visibility: hidden;
+}
+html body #vexDrawer.vex-drawer.is-open {
+  transform: translate3d(0, 0, 0) !important;
+  visibility: visible !important;
+}
+html body #vexDrawer,
+html body #vexDrawer * {
+  filter: none !important;
+  -webkit-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  text-shadow: none;
+}
+html body #vexDrawer :is(.drawer-head,.drawer-name-box,.drawer-motivation,.drawer-theme,.drawer-link,.drawer-foot) {
+  opacity: 1 !important;
+  animation: none !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html body #vexDrawer.vex-drawer { transition: transform .24s ease, visibility .24s ease !important; }
+}
+</style>
